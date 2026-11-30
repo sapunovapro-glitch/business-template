@@ -1,0 +1,14 @@
+# Caddy принимает запросы из интернета, включает HTTPS и передаёт их приложению.
+# Домен берётся из переменной DOMAIN в файле .env.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	request_body {
+		max_size 12MB
+	}
+}

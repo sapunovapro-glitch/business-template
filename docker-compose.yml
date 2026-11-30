@@ -1,0 +1,55 @@
+# Запуск на сервере (продакшен).
+# Подробная инструкция — DEPLOY.md
+#
+#   docker compose up -d --build        — собрать и запустить
+#   docker compose logs -f app          — посмотреть логи
+#   docker compose down                 — остановить
+#
+# База данных — управляемая PostgreSQL в Timeweb Cloud (адрес в DATABASE_URL в файле .env).
+# HTTPS-сертификат Caddy получает и продлевает сам — нужен только домен, направленный на сервер.
+
+services:
+  migrate:
+    build:
+      context: .
+      target: migrator
+    env_file: .env
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  # Имя тома с файлами задано явно — его используют скрипты резервного копирования
+  uploads:
+    name: ${COMPOSE_PROJECT_NAME:-business}_uploads
+  caddy_data:
+  caddy_config:

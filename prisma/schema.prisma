@@ -1,0 +1,123 @@
+// Структура базы данных.
+// Меняется только через миграции: npm run db:migrate -- --name <что_изменили>
+// Таблицы user, session, account, verification нужны для входа (Better Auth) — их поля не удаляем.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Пользователи и вход ────────────────────────────────────────────────
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  // Роль: admin (владелец), manager (сотрудник), client (клиент). См. src/lib/roles.ts
+  role          String   @default("client")
+  // Заблокированный пользователь не может войти
+  banned        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions  Session[]
+  accounts  Account[]
+  files     FileUpload[]
+  auditLogs AuditLog[]
+
+  @@index([role])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ─── Файлы ──────────────────────────────────────────────────────────────
+
+model FileUpload {
+  id         String   @id @default(cuid())
+  // Имя файла, как его загрузил пользователь
+  name       String
+  mimeType   String
+  size       Int
+  // Имя файла на диске (в папке UPLOAD_DIR). Пользователю не показываем.
+  storageKey String   @unique
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([ownerId])
+  @@map("file_upload")
+}
+
+// ─── Журнал действий ────────────────────────────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  // Кто сделал (пусто, если действие системное)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Что сделал, например "user.role_changed". Список — в src/lib/audit.ts
+  action    String
+  // С чем: тип и id объекта, например "user" и id пользователя
+  entity    String?
+  entityId  String?
+  // Подробности в свободной форме (без паролей и секретов!)
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+  @@map("audit_log")
+}

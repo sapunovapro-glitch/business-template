@@ -1,0 +1,20 @@
+import type { Permission } from "@/lib/roles";
+
+// Пункты бокового меню. Новый раздел добавляйте сюда.
+// permission — какое право нужно, чтобы увидеть пункт (пусто — видят все вошедшие).
+// icon — ключ иконки; сами иконки подключаются в src/components/app-sidebar.tsx (https://lucide.dev/icons)
+
+export type NavItem = {
+  title: string;
+  href: string;
+  icon: "dashboard" | "users" | "files" | "audit" | "profile";
+  permission?: Permission;
+};
+
+export const NAV_ITEMS: NavItem[] = [
+  { title: "Обзор", href: "/dashboard", icon: "dashboard", permission: "dashboard.view" },
+  { title: "Пользователи", href: "/users", icon: "users", permission: "users.view" },
+  { title: "Файлы", href: "/files", icon: "files" },
+  { title: "Журнал действий", href: "/audit", icon: "audit", permission: "audit.view" },
+  { title: "Личный кабинет", href: "/profile", icon: "profile" },
+];

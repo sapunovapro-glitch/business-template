@@ -1,0 +1,38 @@
+// Роли и права доступа.
+// Это единственное место, где решается, кому что можно.
+// Проверки вызываются на сервере (в страницах, server actions и API),
+// а в интерфейсе — только чтобы спрятать лишние кнопки.
+
+export const ROLES = ["admin", "manager", "client"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const ROLE_LABELS: Record<Role, string> = {
+  admin: "Владелец",
+  manager: "Менеджер",
+  client: "Клиент",
+};
+
+// Список действий в приложении. Добавляя новый раздел,
+// добавьте сюда его действия и укажите, каким ролям они разрешены.
+export const PERMISSIONS = {
+  "dashboard.view": ["admin", "manager"],
+  "users.view": ["admin"],
+  "users.manage": ["admin"],
+  "files.view_all": ["admin"],
+  "audit.view": ["admin"],
+} as const satisfies Record<string, readonly Role[]>;
+
+export type Permission = keyof typeof PERMISSIONS;
+
+export function isRole(value: unknown): value is Role {
+  return typeof value === "string" && (ROLES as readonly string[]).includes(value);
+}
+
+export function can(role: string | null | undefined, permission: Permission): boolean {
+  if (!isRole(role)) return false;
+  return (PERMISSIONS[permission] as readonly Role[]).includes(role);
+}
+
+export function roleLabel(role: string): string {
+  return isRole(role) ? ROLE_LABELS[role] : role;
+}

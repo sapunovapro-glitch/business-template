@@ -1,0 +1,51 @@
+import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
+import { db } from "@/lib/db";
+
+// Журнал действий: кто, что и когда сделал.
+// Записывайте сюда все важные изменения данных (создание, изменение, удаление, смену прав).
+// Никогда не записывайте пароли, токены и другие секреты.
+
+export const AUDIT_ACTION_LABELS: Record<string, string> = {
+  "user.registered": "Регистрация",
+  "auth.signed_in": "Вход в систему",
+  "user.created": "Создан пользователь",
+  "user.role_changed": "Изменена роль",
+  "user.banned": "Пользователь заблокирован",
+  "user.unbanned": "Пользователь разблокирован",
+  "profile.updated": "Изменён профиль",
+  "profile.password_changed": "Изменён пароль",
+  "file.uploaded": "Загружен файл",
+  "file.deleted": "Удалён файл",
+};
+
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABELS[action] ?? action;
+}
+
+type LogInput = {
+  userId?: string | null;
+  action: string;
+  entity?: string;
+  entityId?: string;
+  details?: Prisma.InputJsonValue;
+  ipAddress?: string;
+};
+
+export async function logAction(input: LogInput): Promise<void> {
+  try {
+    await db.auditLog.create({
+      data: {
+        userId: input.userId ?? null,
+        action: input.action,
+        entity: input.entity,
+        entityId: input.entityId,
+        details: input.details,
+        ipAddress: input.ipAddress,
+      },
+    });
+  } catch (error) {
+    // Ошибка журнала не должна ломать основное действие пользователя
+    console.error("[audit] не удалось записать действие", input.action, error);
+  }
+}

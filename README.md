@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Шаблон бизнес-сервиса
 
-## Getting Started
+Готовая основа для CRM, онлайн-записи, учёта товаров, личного кабинета клиента и других сервисов для бизнеса.
+Вы описываете Claude, что нужно бизнесу, а вход, роли, дизайн и база данных уже готовы и проверены.
 
-First, run the development server:
+## Что уже есть
+
+- Вход, регистрация, выход; защита от перебора паролей
+- Роли: **владелец**, **менеджер**, **клиент** — права проверяются на сервере
+- Управление пользователями: добавить, сменить роль, заблокировать
+- Личный кабинет: имя, смена пароля
+- Загрузка и скачивание файлов — каждый видит только свои
+- Журнал действий: кто, что и когда сделал
+- Обзор с цифрами и графиком
+- Таблицы с поиском, фильтрами, сортировкой и страницами
+- Светлая и тёмная темы, удобно на телефоне
+- Обработка ошибок, страницы «не найдено» и «что-то пошло не так»
+- Тесты, Docker, HTTPS и резервное копирование для сервера Timeweb Cloud
+- `CLAUDE.md` — правила, по которым Claude дорабатывает проект
+
+## Как начать
+
+1. Нажмите на GitHub **Use this template → Create a new repository** — у вас появится своя копия.
+2. Откройте её в Claude Code и напишите:
+   > Запусти проект по инструкции из README
+
+Claude сделает всё сам. Если хотите вручную — шаги ниже.
+
+### Запуск на своём компьютере
+
+Нужны [Node.js 22+](https://nodejs.org) и [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env                               # настройки
+docker compose -f docker-compose.dev.yml up -d     # база данных
+npm run setup                                      # пакеты + таблицы + первый владелец
+npm run dev                                        # запуск
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте http://localhost:3000 и войдите с почтой и паролем из `ADMIN_EMAIL` / `ADMIN_PASSWORD` в `.env`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Как делать свой сервис
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Напишите Claude задачу словами, например:
 
-## Learn More
+> На основе шаблона сделай CRM для автосервиса. Пользуются владелец, менеджер и мастера.
+> Храним клиентов, их машины и заказ-наряды. Статусы заказа: новый → в работе → ждём запчасти → готов → выдан.
+> Мастер видит только свои заказы. Владелец хочет видеть выручку за месяц и заказы по мастерам.
+> Сначала задай уточняющие вопросы и предложи план по шагам.
 
-To learn more about Next.js, take a look at the following resources:
+Раздел «Пользователи» — образец: новые разделы Claude делает по нему.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Команды
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Команда | Что делает |
+| --- | --- |
+| `npm run dev` | Запустить для разработки |
+| `npm run check` | Проверить код и прогнать быстрые тесты |
+| `npm run test:e2e` | Прогнать тесты в браузере |
+| `npm run db:migrate -- --name описание` | Применить изменения структуры базы |
+| `npm run db:seed` | Создать или восстановить владельца из `.env` |
+| `npm run db:studio` | Посмотреть базу в браузере |
 
-## Deploy on Vercel
+## Размещение на сервере
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Пошаговая инструкция — [DEPLOY.md](DEPLOY.md). Перед сдачей заказчику — [CHECKLIST.md](CHECKLIST.md).

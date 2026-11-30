@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { can, isRole, PERMISSIONS, ROLES } from "@/lib/roles";
+
+describe("права доступа", () => {
+  it("владелец может управлять пользователями", () => {
+    expect(can("admin", "users.manage")).toBe(true);
+  });
+
+  it("менеджер видит обзор, но не управляет пользователями и не видит журнал", () => {
+    expect(can("manager", "dashboard.view")).toBe(true);
+    expect(can("manager", "users.manage")).toBe(false);
+    expect(can("manager", "audit.view")).toBe(false);
+  });
+
+  it("клиенту закрыты все служебные разделы", () => {
+    for (const permission of Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[]) {
+      expect(can("client", permission)).toBe(false);
+    }
+  });
+
+  it("неизвестная или пустая роль не даёт никаких прав", () => {
+    expect(can("superuser", "users.manage")).toBe(false);
+    expect(can(undefined, "dashboard.view")).toBe(false);
+    expect(can(null, "dashboard.view")).toBe(false);
+  });
+
+  it("в каждом праве указаны только существующие роли", () => {
+    for (const roles of Object.values(PERMISSIONS)) {
+      for (const role of roles) expect(ROLES).toContain(role);
+    }
+  });
+
+  it("isRole распознаёт роли", () => {
+    expect(isRole("client")).toBe(true);
+    expect(isRole("root")).toBe(false);
+    expect(isRole(42)).toBe(false);
+  });
+});

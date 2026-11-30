@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +40,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/src/generated/prisma
+
+# загруженные файлы и резервные копии — только на сервере, не в GitHub
+/uploads
+/backups
+
+# результаты тестов
+/test-results
+/playwright-report
