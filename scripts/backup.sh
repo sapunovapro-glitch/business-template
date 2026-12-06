@@ -7,6 +7,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 set -a; source .env; set +a
+# Можно указать другой адрес базы для копирования (например, при проверке в GitHub Actions)
+DB_URL="${BACKUP_DATABASE_URL:-$DATABASE_URL}"
 
 KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
 STAMP="$(date +%Y-%m-%d_%H-%M)"
@@ -14,8 +16,8 @@ DIR="backups"
 mkdir -p "$DIR"
 
 echo "→ Копирую базу данных…"
-docker run --rm --network host postgres:17-alpine \
-  pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL" > "$DIR/db_$STAMP.dump"
+docker run --rm --network host "${PG_CLIENT_IMAGE:-postgres:alpine}" \
+  pg_dump --format=custom --no-owner --no-privileges "$DB_URL" > "$DIR/db_$STAMP.dump"
 
 echo "→ Копирую загруженные файлы…"
 docker run --rm -v "${COMPOSE_PROJECT_NAME:-business}_uploads:/uploads:ro" -v "$PWD/$DIR:/backup" alpine \

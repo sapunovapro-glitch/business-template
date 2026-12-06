@@ -1,0 +1,151 @@
+# Автоматическая проверка проекта на GitHub — запускается при каждой отправке кода.
+# Результат: вкладка Actions в репозитории (зелёная галочка — всё в порядке).
+#
+# 1) «Код и тесты» — проверка кода, быстрые тесты, сборка, тесты в браузере (вход, роли, чужие файлы).
+# 2) «Сервер в Docker» — запуск ровно так, как на сервере: Docker + HTTPS + миграции,
+#    затем вход, загрузка файла, резервная копия и восстановление из неё.
+
+name: Проверка
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Код и тесты
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://app:app@localhost:5432/app
+      BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
+      BETTER_AUTH_URL: http://localhost:3000
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: admin12345
+      UPLOAD_DIR: ./uploads
+      E2E_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Установка пакетов
+        run: npm ci
+
+      - name: Таблицы базы и первый владелец
+        run: npx prisma migrate deploy && npm run db:seed
+
+      - name: Проверка кода и быстрые тесты
+        run: npm run check
+
+      - name: Сборка
+        run: npm run build
+
+      - name: Запуск приложения
+        run: |
+          npm start > app.log 2>&1 &
+          npx --yes wait-on -t 60000 http://localhost:3000/api/health
+
+      - name: Браузер для тестов
+        run: npx playwright install --with-deps chromium
+
+      - name: Тесты в браузере
+        run: npm run test:e2e
+
+      - name: Логи при ошибке
+        if: failure()
+        run: tail -n 200 app.log
+
+      - name: Отчёт тестов при ошибке
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: test-results
+          retention-days: 7
+
+  docker:
+    name: Сервер в Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
+      BACKUP_DATABASE_URL: postgresql://app:app@localhost:5432/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Настройки как на сервере
+        run: |
+          cat > .env <<'EOF'
+          APP_NAME="Проверка шаблона"
+          DATABASE_URL="postgresql://app:app@db:5432/app"
+          BETTER_AUTH_SECRET="ci-secret-ci-secret-ci-secret-ci-secret"
+          BETTER_AUTH_URL="https://localhost"
+          DOMAIN="localhost"
+          ADMIN_EMAIL="admin@example.com"
+          ADMIN_PASSWORD="admin12345"
+          EOF
+
+      - name: Сборка и запуск (как docker compose up -d --build на сервере)
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' $(docker compose ps -q app))" = "healthy" ] && break
+            sleep 3
+          done
+          docker compose ps -a
+
+      - name: Создание владельца
+        run: docker compose run --rm migrate npm run db:seed
+
+      - name: Сайт отвечает по HTTPS
+        run: |
+          for i in $(seq 1 30); do curl -skf https://localhost/api/health && break; sleep 2; done
+          curl -skf https://localhost/api/health | grep -q '"ok"'
+          curl -skI https://localhost/login | grep -i "x-frame-options: DENY"
+
+      - name: Вход и загрузка файла
+        run: |
+          curl -sk -c jar.txt -X POST https://localhost/api/auth/sign-in/email \
+            -H "Content-Type: application/json" -H "Origin: https://localhost" \
+            -d '{"email":"admin@example.com","password":"admin12345"}' -o /dev/null -w "%{http_code}" | grep -q 200
+          curl -skf -b jar.txt https://localhost/dashboard | grep -q "Проверка шаблона"
+          echo "проверка резервной копии" > check.txt
+          curl -skf -b jar.txt -H "Origin: https://localhost" -F "file=@check.txt;type=text/plain" https://localhost/api/files > upload.json
+          cat upload.json
+
+      - name: Резервная копия
+        run: ./scripts/backup.sh && ls -la backups
+
+      - name: Восстановление из копии
+        run: |
+          STAMP=$(ls backups | sed -n 's/^db_\(.*\)\.dump$/\1/p' | tail -1)
+          echo "ДА" | ./scripts/restore.sh "$STAMP"
+          for i in $(seq 1 40); do curl -skf https://localhost/api/health && break; sleep 3; done
+          FILE_ID=$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' upload.json)
+          curl -skf -b jar.txt "https://localhost/api/files/$FILE_ID" | grep -q "проверка резервной копии"
+          echo "Файл и база на месте после восстановления"
+
+      - name: Логи при ошибке
+        if: failure()
+        run: docker compose logs --tail 200

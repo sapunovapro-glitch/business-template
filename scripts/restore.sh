@@ -7,6 +7,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 set -a; source .env; set +a
+# Можно указать другой адрес базы для копирования (например, при проверке в GitHub Actions)
+DB_URL="${BACKUP_DATABASE_URL:-$DATABASE_URL}"
 
 STAMP="${1:-}"
 DIR="backups"
@@ -23,8 +25,8 @@ echo "→ Останавливаю приложение…"
 docker compose stop app
 
 echo "→ Восстанавливаю базу данных…"
-docker run --rm -i --network host postgres:17-alpine \
-  pg_restore --clean --if-exists --no-owner --no-privileges --dbname "$DATABASE_URL" < "$DIR/db_$STAMP.dump"
+docker run --rm -i --network host "${PG_CLIENT_IMAGE:-postgres:alpine}" \
+  pg_restore --clean --if-exists --no-owner --no-privileges --dbname "$DB_URL" < "$DIR/db_$STAMP.dump"
 
 if [[ -f "$DIR/uploads_$STAMP.tar.gz" ]]; then
   echo "→ Восстанавливаю файлы…"
