@@ -1,0 +1,22 @@
+// Облачная среда разработки GitHub Codespaces.
+// На странице репозитория: Code → Codespaces → Create codespace on main.
+// Через 3–5 минут откроется редактор, а сайт — во вкладке «Ports» (порт 3000).
+{
+  "name": "Шаблон бизнес-сервиса",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Сайт", "onAutoForward": "openBrowser" },
+    "5432": { "label": "База данных", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "nohup bash -c 'npm run dev > /tmp/next-dev.log 2>&1 &'",
+  "hostRequirements": { "cpus": 2, "memory": "4gb" },
+  "customizations": {
+    "vscode": {
+      "extensions": ["Prisma.prisma", "dbaeumer.vscode-eslint", "bradlc.vscode-tailwindcss"]
+    }
+  }
+}

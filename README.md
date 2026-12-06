@@ -26,6 +26,12 @@
 
 Claude сделает всё сам. Если хотите вручную — шаги ниже.
 
+### Посмотреть без установки — GitHub Codespaces
+
+На странице репозитория нажмите **Code → Codespaces → Create codespace on main**.
+Через 3–5 минут откроется редактор в браузере, а сайт — по ссылке во вкладке **Ports** (порт 3000).
+Вход: `admin@example.com` / `admin12345`. Бесплатно в пределах месячной квоты GitHub; когда закончите — остановите codespace.
+
 ### Запуск на своём компьютере
 
 Нужны [Node.js 22+](https://nodejs.org) и [Docker Desktop](https://www.docker.com/products/docker-desktop/).
