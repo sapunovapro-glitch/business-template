@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   ...(codespaceHost && {
     allowedDevOrigins: [codespaceHost],
-    experimental: { serverActions: { allowedOrigins: [codespaceHost] } },
+    experimental: { serverActions: { allowedOrigins: [codespaceHost, "localhost:3000"] } },
   }),
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
