@@ -27,11 +27,13 @@ export function LoginForm({ nextPath, signUpEnabled }: { nextPath: string; signU
     setPending(false);
     if (error) {
       setError(
-        error.status === 403
-          ? "Учётная запись заблокирована. Обратитесь к администратору."
-          : error.status === 429
-            ? "Слишком много попыток. Подождите минуту."
-            : "Неверная почта или пароль",
+        error.code === "INVALID_ORIGIN"
+          ? "Вход с этого адреса не разрешён. Проверьте BETTER_AUTH_URL в настройках (.env)."
+          : error.status === 403
+            ? "Учётная запись заблокирована. Обратитесь к администратору."
+            : error.status === 429
+              ? "Слишком много попыток. Подождите минуту."
+              : "Неверная почта или пароль",
       );
       return;
     }
