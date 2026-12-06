@@ -14,7 +14,8 @@ import { logAction } from "@/lib/audit";
 const codespaceUrl = process.env.CODESPACE_NAME
   ? `https://${process.env.CODESPACE_NAME}-3000.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN ?? "app.github.dev"}`
   : undefined;
-const trustedOrigins = codespaceUrl ? [codespaceUrl, "http://localhost:3000"] : [];
+// Прокси Codespaces подменяет адрес источника запроса на localhost:3000
+const trustedOrigins = codespaceUrl ? [codespaceUrl, "http://localhost:3000", "https://localhost:3000"] : [];
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
