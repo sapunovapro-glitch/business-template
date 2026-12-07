@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { canAccessFile, safeFileName } from "@/lib/files";
+import { canDownloadAsMaterial } from "@/lib/learning";
 import { getCurrentUser } from "@/lib/session";
 import { readStoredFile } from "@/lib/storage";
 
@@ -14,8 +15,9 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/file
   const { id } = await params;
   const file = await db.fileUpload.findUnique({ where: { id } });
 
-  // На чужой файл отвечаем так же, как на несуществующий — не подсказываем, что он есть
-  if (!file || !canAccessFile(user, file)) {
+  // На чужой файл отвечаем так же, как на несуществующий — не подсказываем, что он есть.
+  // Материалы уроков (урок 6) может скачать тот, кто оплатил курс
+  if (!file || !(canAccessFile(user, file) || (await canDownloadAsMaterial(user, file.id)))) {
     return NextResponse.json({ error: "Файл не найден" }, { status: 404 });
   }
 

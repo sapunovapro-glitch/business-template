@@ -69,6 +69,34 @@ async function main() {
     });
   }
 
+  // Уроки курса «SMM с нуля» (урок 6). Анна уже оплатила курс — у неё он открыт в кабинете
+  const lessons = [
+    { id: "demo-lesson-1", position: 1, title: "С чего начать: цели и аудитория", content: "Определите, для кого ваш блог и какую задачу он решает.\n\nЗадание: опишите трёх своих идеальных клиентов." },
+    { id: "demo-lesson-2", position: 2, title: "Контент-план на месяц", content: "Соберите 12 тем для постов по шаблону из материалов урока." },
+    { id: "demo-lesson-3", position: 3, title: "Оформление профиля", content: "Шапка, аватар и закреплённые посты — первое, что видит клиент." },
+  ];
+  for (const lesson of lessons) {
+    await db.lesson.upsert({ where: { id: lesson.id }, update: {}, create: { ...lesson, courseId: "demo-course-smm" } });
+  }
+  const anna = await db.user.findUnique({ where: { email: "anna@example.com" }, select: { id: true } });
+  if (anna) {
+    await db.order.upsert({
+      where: { id: "demo-order-anna-smm" },
+      update: {},
+      create: {
+        id: "demo-order-anna-smm",
+        userId: anna.id,
+        courseId: "demo-course-smm",
+        title: "SMM с нуля",
+        amount: 15000,
+        status: "paid",
+        provider: "demo",
+        providerPaymentId: "demo-demo-order-anna-smm",
+        paidAt: new Date(),
+      },
+    });
+  }
+
   console.log(`Тестовые данные готовы. Пароль тестовых пользователей: ${DEMO_PASSWORD}`);
 }
 

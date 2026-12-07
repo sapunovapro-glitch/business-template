@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ListOrdered } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { Prisma } from "@/generated/prisma/client";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState, Pagination, SortableHead, TableToolbar } from "@/components/data-table";
@@ -83,7 +86,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
                   <SortableHead pathname={pathname} params={params} column="createdAt" current={sort} dir={dir}>
                     Добавлен
                   </SortableHead>
-                  {canManage && <TableHead className="w-24" />}
+                  {canManage && <TableHead className="w-44" />}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -109,6 +112,15 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
                     <TableCell className="text-muted-foreground">{formatDate(course.createdAt)}</TableCell>
                     {canManage && (
                       <TableCell className="pr-4 text-right whitespace-nowrap">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Уроки курса «${course.title}»`}
+                          render={<Link href={`/courses/${course.id}/lessons`} />}
+                        >
+                          <ListOrdered />
+                          Уроки
+                        </Button>
                         <CourseFormDialog
                           course={{
                             id: course.id,

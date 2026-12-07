@@ -54,7 +54,7 @@ export function UserMenu({ user }: Props) {
             <DropdownMenuSeparator />
             <DropdownMenuItem render={<Link href="/profile" />}>
               <UserRound />
-              Личный кабинет
+              Профиль
             </DropdownMenuItem>
             <DropdownMenuItem onClick={onSignOut}>
               <LogOut />

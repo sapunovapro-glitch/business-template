@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/data-table";
@@ -40,7 +41,14 @@ export default async function PurchasesPage({ searchParams }: PageProps<"/purcha
         <Alert>
           <CheckCircle2 />
           <AlertTitle>Оплата прошла</AlertTitle>
-          <AlertDescription>Курс «{returned.title}» оплачен. Спасибо!</AlertDescription>
+          <AlertDescription>
+            Курс «{returned.title}» оплачен. Спасибо!{" "}
+            {returned.courseId && (
+              <Link href={`/learn/${returned.courseId}`} className="underline">
+                Перейти к урокам
+              </Link>
+            )}
+          </AlertDescription>
         </Alert>
       )}
       {returned?.status === "pending" && (

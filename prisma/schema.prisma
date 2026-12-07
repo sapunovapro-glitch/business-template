@@ -32,6 +32,7 @@ model User {
   auditLogs AuditLog[]
   orders    Order[]
   bookings  Booking[]
+  lessonProgress LessonProgress[]
 
   @@index([role])
   @@map("user")
@@ -98,6 +99,8 @@ model FileUpload {
   owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
 
+  lessonMaterials LessonMaterial[]
+
   @@index([ownerId])
   @@map("file_upload")
 }
@@ -141,7 +144,8 @@ model Course {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  orders Order[]
+  orders  Order[]
+  lessons Lesson[]
 
   @@index([published])
   @@map("course")
@@ -242,4 +246,55 @@ model Booking {
   @@index([startsAt])
   @@index([userId])
   @@map("booking")
+}
+
+// ─── Уроки курсов и прогресс (урок 6) ───────────────────────────────────
+
+model Lesson {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  // Порядок урока в курсе: 1, 2, 3…
+  position  Int      @default(1)
+  title     String
+  // Текст урока — обычный текст, без HTML
+  content   String   @default("")
+  // Ссылка для встраивания видео с видеохостинга (Kinescope, VK Видео, Rutube…). Само видео у нас не хранится
+  videoUrl  String?
+  // Неопубликованные уроки ученики не видят
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  materials LessonMaterial[]
+  progress  LessonProgress[]
+
+  @@index([courseId, position])
+  @@map("lesson")
+}
+
+// Файлы к уроку: рабочие тетради, чек-листы. Скачать могут только оплатившие курс
+model LessonMaterial {
+  id        String     @id @default(cuid())
+  lessonId  String
+  lesson    Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  fileId    String
+  file      FileUpload @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([lessonId, fileId])
+  @@map("lesson_material")
+}
+
+// Отметка «урок пройден»
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt DateTime @default(now())
+
+  @@unique([userId, lessonId])
+  @@map("lesson_progress")
 }

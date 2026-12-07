@@ -32,6 +32,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "consultation_type.created": "Добавлен вид консультации",
   "consultation_type.updated": "Изменён вид консультации",
   "schedule.updated": "Изменено расписание",
+  "lesson.created": "Добавлен урок",
+  "lesson.updated": "Изменён урок",
+  "lesson.deleted": "Удалён урок",
+  "lesson.material_added": "Добавлен материал к уроку",
+  "lesson.material_removed": "Удалён материал урока",
 };
 
 export function auditActionLabel(action: string): string {

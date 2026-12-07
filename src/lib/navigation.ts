@@ -7,7 +7,7 @@ import type { Permission } from "@/lib/roles";
 export type NavItem = {
   title: string;
   href: string;
-  icon: "dashboard" | "users" | "students" | "courses" | "payments" | "purchases" | "booking" | "bookings" | "schedule" | "files" | "audit" | "profile";
+  icon: "dashboard" | "users" | "students" | "courses" | "payments" | "purchases" | "booking" | "bookings" | "schedule" | "learn" | "files" | "audit" | "profile";
   permission?: Permission;
 };
 
@@ -18,10 +18,11 @@ export const NAV_ITEMS: NavItem[] = [
   { title: "Записи", href: "/bookings", icon: "bookings", permission: "bookings.view" },
   { title: "Расписание", href: "/schedule", icon: "schedule", permission: "schedule.manage" },
   { title: "Оплаты", href: "/payments", icon: "payments", permission: "payments.view" },
+  { title: "Мой кабинет", href: "/learn", icon: "learn", permission: "learn.view" },
   { title: "Записаться", href: "/booking", icon: "booking", permission: "booking.create" },
   { title: "Купить курс", href: "/purchases", icon: "purchases", permission: "purchases.view" },
   { title: "Пользователи", href: "/users", icon: "users", permission: "users.view" },
   { title: "Файлы", href: "/files", icon: "files" },
   { title: "Журнал действий", href: "/audit", icon: "audit", permission: "audit.view" },
-  { title: "Личный кабинет", href: "/profile", icon: "profile" },
+  { title: "Профиль", href: "/profile", icon: "profile" },
 ];

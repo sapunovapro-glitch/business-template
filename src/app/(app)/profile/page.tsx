@@ -8,7 +8,7 @@ import { roleLabel } from "@/lib/roles";
 import { requireUser } from "@/lib/session";
 import { PasswordForm, ProfileForm } from "./profile-forms";
 
-export const metadata: Metadata = { title: "Личный кабинет" };
+export const metadata: Metadata = { title: "Профиль" };
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -19,7 +19,7 @@ export default async function ProfilePage() {
 
   return (
     <>
-      <PageHeader title="Личный кабинет" description="Ваши данные и настройки входа" />
+      <PageHeader title="Профиль" description="Ваши данные и настройки входа" />
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader>
