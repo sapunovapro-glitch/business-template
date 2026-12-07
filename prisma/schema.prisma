@@ -31,6 +31,7 @@ model User {
   files     FileUpload[]
   auditLogs AuditLog[]
   orders    Order[]
+  bookings  Booking[]
 
   @@index([role])
   @@map("user")
@@ -163,6 +164,9 @@ model Order {
   status            String    @default("pending")
   // Как платили: demo (учебная касса), tbank, link (ссылка банка, отмечается вручную)
   provider          String
+  // Если оплачивают запись на консультацию (урок 5)
+  bookingId         String?
+  booking           Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
   // Номер платежа в банке
   providerPaymentId String?
   paidAt            DateTime?
@@ -173,4 +177,69 @@ model Order {
   @@index([userId])
   @@index([status])
   @@map("order")
+}
+
+// ─── Онлайн-запись (урок 5) ─────────────────────────────────────────────
+
+// Виды консультаций: «Разбор проекта, 60 минут, 5 000 ₽»
+model ConsultationType {
+  id              String    @id @default(cuid())
+  title           String
+  description     String    @default("")
+  durationMinutes Int
+  // 0 — бесплатная консультация
+  price           Decimal   @db.Decimal(10, 2)
+  // Выключенные виды ученики не видят
+  active          Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  bookings Booking[]
+
+  @@map("consultation_type")
+}
+
+// Рабочие часы эксперта по дням недели. weekday: 1 — понедельник … 7 — воскресенье.
+// Время — в минутах от начала дня: 600 = 10:00, 1080 = 18:00.
+model WorkingHours {
+  id          String @id @default(cuid())
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  @@index([weekday])
+  @@map("working_hours")
+}
+
+// Выходные и отпуск: в эти дни записаться нельзя
+model DayOff {
+  id   String   @id @default(cuid())
+  // Дата в часовом поясе школы (только день, без времени)
+  date DateTime @db.Date
+  note String   @default("")
+
+  @@unique([date])
+  @@map("day_off")
+}
+
+model Booking {
+  id        String           @id @default(cuid())
+  // Кто записался — только из сессии
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  typeId    String
+  type      ConsultationType @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  startsAt  DateTime
+  endsAt    DateTime
+  // active — запись в силе, canceled — отменена
+  status    String           @default("active")
+  comment   String           @default("")
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  orders Order[]
+
+  @@index([startsAt])
+  @@index([userId])
+  @@map("booking")
 }

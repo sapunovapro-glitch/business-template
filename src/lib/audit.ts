@@ -26,6 +26,12 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "order.marked_paid": "Оплата отмечена вручную",
   "order.refunded": "Возврат оплаты",
   "order.canceled": "Заказ отменён",
+  "booking.created": "Запись на консультацию",
+  "booking.canceled": "Запись отменена",
+  "booking.rescheduled": "Запись перенесена",
+  "consultation_type.created": "Добавлен вид консультации",
+  "consultation_type.updated": "Изменён вид консультации",
+  "schedule.updated": "Изменено расписание",
 };
 
 export function auditActionLabel(action: string): string {

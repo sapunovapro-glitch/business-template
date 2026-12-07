@@ -55,6 +55,20 @@ async function main() {
     await db.course.upsert({ where: { id: course.id }, update: {}, create: course });
   }
 
+  // Онлайн-запись (урок 5): виды консультаций и рабочие часы пн–пт 10:00–18:00
+  const types = [
+    { id: "demo-type-intro", title: "Знакомство", description: "Бесплатная встреча: обсудим ваши цели и подберём курс", durationMinutes: 30, price: 0 },
+    { id: "demo-type-review", title: "Разбор проекта", description: "Разберём ваш проект и составим план действий", durationMinutes: 60, price: 5000 },
+  ];
+  for (const type of types) {
+    await db.consultationType.upsert({ where: { id: type.id }, update: {}, create: type });
+  }
+  if ((await db.workingHours.count()) === 0) {
+    await db.workingHours.createMany({
+      data: [1, 2, 3, 4, 5].map((weekday) => ({ weekday, startMinute: 10 * 60, endMinute: 18 * 60 })),
+    });
+  }
+
   console.log(`Тестовые данные готовы. Пароль тестовых пользователей: ${DEMO_PASSWORD}`);
 }
 

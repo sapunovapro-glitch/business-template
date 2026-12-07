@@ -32,7 +32,7 @@ describe("права доступа", () => {
 
   it("клиенту закрыты все служебные разделы — открыто только то, что для учеников", () => {
     // Права, которые нужны ученику. Добавляя новое право для учеников, впишите его сюда
-    const forClients = ["purchases.view"];
+    const forClients = ["purchases.view", "booking.create"];
     for (const permission of Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[]) {
       expect(can("client", permission)).toBe(forClients.includes(permission));
     }

@@ -1,8 +1,8 @@
 "use server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { logAction } from "@/lib/audit";
-import { getActiveProvider, processNotification, siteUrl } from "@/lib/payments";
+import { getActiveProvider, processNotification } from "@/lib/payments";
+import { checkout, CheckoutError } from "@/lib/payments/checkout";
 import { demoProvider, demoSignature } from "@/lib/payments/demo";
 import { checkPermission, getCurrentUser } from "@/lib/session";
 import { unexpectedError, validationFailed, type ActionResult } from "@/lib/action-result";
@@ -26,48 +26,22 @@ export async function startPayment(input: unknown): Promise<ActionResult<{ url: 
   });
   if (!course) return { ok: false, error: "Курс не найден" };
 
-  const provider = getActiveProvider();
-  if (provider.name === "link" && !course.paymentLink) {
-    return { ok: false, error: "Оплата этого курса пока недоступна. Напишите в школу." };
-  }
-
   const already = await db.order.findFirst({ where: { userId: user.id, courseId: course.id, status: "paid" }, select: { id: true } });
   if (already) return { ok: false, error: "Этот курс уже оплачен" };
 
   try {
-    const order = await db.order.create({
-      data: {
-        userId: user.id,
-        courseId: course.id,
-        title: course.title,
-        amount: course.price,
-        provider: provider.name,
-      },
-    });
-
-    const payment = await provider.createPayment({
-      orderId: order.id,
-      amount: course.price.toNumber(),
+    const { url } = await checkout({
+      user,
+      title: course.title,
+      amount: course.price,
       description: `Оплата курса «${course.title}»`,
-      email: user.email,
-      successUrl: siteUrl(`/purchases?order=${order.id}`),
-      failUrl: siteUrl(`/purchases?order=${order.id}`),
-      notificationUrl: siteUrl(`/api/payments/notify/${provider.name}`),
+      courseId: course.id,
       link: course.paymentLink,
+      returnPath: "/purchases",
     });
-
-    if (payment.paymentId) {
-      await db.order.update({ where: { id: order.id }, data: { providerPaymentId: payment.paymentId } });
-    }
-    await logAction({
-      userId: user.id,
-      action: "order.created",
-      entity: "order",
-      entityId: order.id,
-      details: { title: course.title, amount: course.price.toString(), provider: provider.name },
-    });
-    return { ok: true, data: { url: payment.paymentUrl } };
+    return { ok: true, data: { url } };
   } catch (error) {
+    if (error instanceof CheckoutError) return { ok: false, error: error.message };
     return unexpectedError("purchases.start", error);
   }
 }
@@ -104,5 +78,7 @@ export async function demoPay(input: unknown): Promise<ActionResult<{ url: strin
   if (!notification) return { ok: false, error: "Не удалось проверить оплату" };
 
   await processNotification(demoProvider, notification);
-  return { ok: true, data: { url: `/purchases?order=${orderId}` } };
+  // Вернуть туда, откуда пришли: оплата консультации — к записи, курса — к покупкам
+  const back = order.bookingId ? "/booking" : "/purchases";
+  return { ok: true, data: { url: `${back}?order=${orderId}` } };
 }
