@@ -13,13 +13,13 @@ export function uniqueEmail(prefix: string): string {
 // Чтобы тесты, которые много раз входят подряд, не упирались в этот лимит,
 // каждый вход в тестах идёт как будто с нового адреса.
 // На рабочем сервере это не работает: Caddy подставляет настоящий адрес посетителя.
-async function useFreshIp(page: Page) {
+async function withFreshIp(page: Page) {
   const part = () => Math.floor(Math.random() * 250) + 1;
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${part()}.${part()}.${part()}` });
 }
 
 export async function login(page: Page, email: string, password: string) {
-  await useFreshIp(page);
+  await withFreshIp(page);
   await page.goto("/login");
   await page.getByLabel("Почта").fill(email);
   await page.getByLabel("Пароль").fill(password);
@@ -28,7 +28,7 @@ export async function login(page: Page, email: string, password: string) {
 }
 
 export async function register(page: Page, name: string, email: string, password: string) {
-  await useFreshIp(page);
+  await withFreshIp(page);
   await page.goto("/register");
   await page.getByLabel("Имя").fill(name);
   await page.getByLabel("Почта").fill(email);
