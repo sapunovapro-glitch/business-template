@@ -76,6 +76,16 @@ export function RegisterForm() {
             <Label htmlFor="confirm">Пароль ещё раз</Label>
             <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
           </div>
+          {/* Отдельное согласие на обработку персональных данных (152-ФЗ), урок 10 */}
+          <div className="flex items-start gap-2 text-sm">
+            <input id="consent" name="consent" type="checkbox" required className="mt-0.5 size-4 accent-primary" />
+            <Label htmlFor="consent" className="leading-snug font-normal">
+              Согласен на обработку персональных данных по{" "}
+              <a href="/privacy" target="_blank" className="underline underline-offset-4">
+                политике
+              </a>
+            </Label>
+          </div>
           <Button type="submit" disabled={pending} className="w-full">
             {pending && <Loader2 className="animate-spin" />}
             Зарегистрироваться

@@ -81,7 +81,10 @@ export function ConfirmBookingDialog({
               className="mt-0.5 size-4 accent-primary"
             />
             <Label htmlFor="booking-consent" className="leading-snug font-normal">
-              Согласен на обработку персональных данных для записи на консультацию
+              Согласен на обработку персональных данных для записи на консультацию по{" "}
+              <a href="/privacy" target="_blank" className="underline underline-offset-4">
+                политике
+              </a>
             </Label>
           </div>
           <DialogFooter>

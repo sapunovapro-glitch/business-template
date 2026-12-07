@@ -34,6 +34,7 @@ export async function register(page: Page, name: string, email: string, password
   await page.getByLabel("Почта").fill(email);
   await page.getByLabel("Пароль", { exact: true }).fill(password);
   await page.getByLabel("Пароль ещё раз").fill(password);
+  await page.getByLabel(/Согласен на обработку/).check();
   await page.getByRole("button", { name: "Зарегистрироваться" }).click();
   // После регистрации ученик попадает в свой кабинет (до урока 6 — в профиль)
   await expect(page).toHaveURL(/\/(learn|profile)/);

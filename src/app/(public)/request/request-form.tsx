@@ -71,7 +71,10 @@ export function RequestForm({ courses, courseId }: { courses: { id: string; titl
       <div className="flex items-start gap-2">
         <input id="req-consent" name="consent" type="checkbox" required className="mt-0.5 size-4 accent-primary" />
         <Label htmlFor="req-consent" className="leading-snug font-normal">
-          Согласен на обработку персональных данных
+          Согласен на обработку персональных данных по{" "}
+          <a href="/privacy" target="_blank" className="underline underline-offset-4">
+            политике
+          </a>
         </Label>
       </div>
       {errors.consent && <p className="text-sm text-destructive">{errors.consent}</p>}

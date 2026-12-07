@@ -46,6 +46,8 @@ export const PERMISSIONS = {
   "leads.import": ["admin"],
   // Дашборд (урок 8): выручку и показатели всей школы видит только эксперт, куратор — свои результаты
   "revenue.view": ["admin"],
+  // Запуск (урок 10): проверка готовности к работе с клиентами
+  "launch.view": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
