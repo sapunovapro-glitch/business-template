@@ -14,7 +14,7 @@ export default async function RequestPage({ searchParams }: PageProps<"/request"
   const courseId = getParam(params, "course");
 
   return (
-    <Card>
+    <Card className="mx-auto max-w-md">
       <CardHeader>
         <CardTitle>Оставить заявку на обучение</CardTitle>
         <CardDescription>Ответим и поможем выбрать курс</CardDescription>

@@ -55,6 +55,38 @@ async function main() {
     await db.course.upsert({ where: { id: course.id }, update: {}, create: course });
   }
 
+  // Каталог (урок 9): направления, форматы и ещё два курса, чтобы было что фильтровать
+  const directions = [
+    { id: "demo-dir-marketing", title: "Маркетинг", position: 0 },
+    { id: "demo-dir-design", title: "Дизайн", position: 1 },
+    { id: "demo-dir-ai", title: "Нейросети", position: 2 },
+  ];
+  for (const d of directions) {
+    const exists = await db.direction.findFirst({ where: { OR: [{ id: d.id }, { title: d.title }] } });
+    if (!exists) await db.direction.create({ data: d });
+  }
+  const catalogCourses = [
+    { id: "demo-course-target", title: "Таргетированная реклама", description: "Настройка рекламы в соцсетях: от первой кампании до стабильных заявок", price: 7900, durationWeeks: 3, format: "recorded" },
+    { id: "demo-course-brand", title: "Личный бренд эксперта", description: "Упаковка эксперта: позиционирование, визуальный стиль, продающий профиль", price: 35000, durationWeeks: 10, format: "mentoring" },
+  ];
+  for (const course of catalogCourses) {
+    await db.course.upsert({ where: { id: course.id }, update: {}, create: course });
+  }
+  // Направления ставим только тем демо-курсам, у которых их ещё нет — правки эксперта не перезаписываем
+  const courseDirections: [string, string][] = [
+    ["demo-course-smm", "demo-dir-marketing"],
+    ["demo-course-target", "demo-dir-marketing"],
+    ["demo-course-figma", "demo-dir-design"],
+    ["demo-course-brand", "demo-dir-design"],
+    ["demo-course-ai", "demo-dir-ai"],
+  ];
+  for (const [courseId, directionId] of courseDirections) {
+    if (await db.direction.findUnique({ where: { id: directionId } })) {
+      await db.course.updateMany({ where: { id: courseId, directionId: null }, data: { directionId } });
+    }
+  }
+  await db.course.updateMany({ where: { id: "demo-course-ai", format: "online" }, data: { format: "recorded" } });
+
   // Онлайн-запись (урок 5): виды консультаций и рабочие часы пн–пт 10:00–18:00
   const types = [
     { id: "demo-type-intro", title: "Знакомство", description: "Бесплатная встреча: обсудим ваши цели и подберём курс", durationMinutes: 30, price: 0 },

@@ -102,6 +102,7 @@ model FileUpload {
   createdAt  DateTime @default(now())
 
   lessonMaterials LessonMaterial[]
+  courseCovers    Course[]         @relation("CourseCover")
 
   @@index([ownerId])
   @@map("file_upload")
@@ -143,6 +144,13 @@ model Course {
   published     Boolean  @default(true)
   // Ссылка на оплату из личного кабинета банка (урок 4, оплата по ссылке). Необязательно
   paymentLink   String?
+  // Каталог (урок 9): направление, формат и обложка
+  directionId   String?
+  direction     Direction?  @relation(fields: [directionId], references: [id], onDelete: SetNull)
+  // online — живые занятия, recorded — в записи, mentoring — с наставником
+  format        String      @default("online")
+  coverFileId   String?
+  cover         FileUpload? @relation("CourseCover", fields: [coverFileId], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -346,4 +354,17 @@ model LeadComment {
 
   @@index([leadId])
   @@map("lead_comment")
+}
+
+// ─── Каталог (урок 9) ───────────────────────────────────────────────────
+
+// Направления курсов: «Маркетинг», «Дизайн»…
+model Direction {
+  id       String   @id @default(cuid())
+  title    String   @unique
+  position Int      @default(0)
+
+  courses Course[]
+
+  @@map("direction")
 }

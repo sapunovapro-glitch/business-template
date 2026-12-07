@@ -15,7 +15,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { COURSE_FORMAT_LABELS } from "@/lib/catalog";
 import { createCourse, updateCourse } from "./actions";
 
 export type CourseFormValues = {
@@ -25,11 +27,13 @@ export type CourseFormValues = {
   price: string;
   durationWeeks: number | null;
   paymentLink: string | null;
+  directionId: string | null;
+  format: string;
   published: boolean;
 };
 
 // Одно окно и для добавления, и для изменения курса.
-export function CourseFormDialog({ course }: { course?: CourseFormValues }) {
+export function CourseFormDialog({ course, directions = [] }: { course?: CourseFormValues; directions?: { id: string; title: string }[] }) {
   const isEdit = Boolean(course);
   const [open, setOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -112,6 +116,27 @@ export function CourseFormDialog({ course }: { course?: CourseFormValues }) {
                 defaultValue={course?.durationWeeks ?? ""}
                 aria-invalid={!!errors.durationWeeks}
               />
+            </FormField>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Направление" htmlFor={`${prefix}-direction`}>
+              <NativeSelect id={`${prefix}-direction`} name="directionId" defaultValue={course?.directionId ?? ""}>
+                <option value="">Без направления</option>
+                {directions.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FormField>
+            <FormField label="Формат" htmlFor={`${prefix}-format`} error={errors.format}>
+              <NativeSelect id={`${prefix}-format`} name="format" defaultValue={course?.format ?? "online"}>
+                {Object.entries(COURSE_FORMAT_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
             </FormField>
           </div>
           <FormField

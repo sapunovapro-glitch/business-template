@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COURSE_FORMATS } from "@/lib/catalog";
 
 // Правила проверки данных раздела «Курсы».
 // Проверяем на сервере всегда, даже если форма проверяет данные сама.
@@ -23,6 +24,9 @@ export const courseSchema = z.object({
     emptyToUndefined,
     z.url({ protocol: /^https$/, message: "Вставьте ссылку, которая начинается с https://" }).max(500).optional(),
   ),
+  // Каталог (урок 9)
+  directionId: z.preprocess(emptyToUndefined, z.string().max(50).optional()),
+  format: z.enum(COURSE_FORMATS, "Выберите формат").default("online"),
   // Галочка формы приходит как "on", отсутствие галочки — как пустое значение
   published: z.preprocess((value) => value === true || value === "on" || value === "true", z.boolean()),
 });
