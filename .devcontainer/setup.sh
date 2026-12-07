@@ -13,6 +13,8 @@ if [ ! -f .env ]; then
     sed -i "s|^BETTER_AUTH_URL=.*|BETTER_AUTH_URL=\"$url\"|" .env
   fi
   sed -i 's|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD="admin12345"|' .env
+  # Облачная среда — для проверки, поэтому в ней есть тестовые данные
+  echo 'DEMO_DATA="true"' >> .env
 fi
 
 npm ci
@@ -23,6 +25,7 @@ for i in $(seq 1 30); do
 done
 npx prisma migrate deploy
 npm run db:seed
+npm run db:demo
 
 echo
-echo "Готово. Сайт: вкладка Ports → порт 3000. Вход: admin@example.com / admin12345"
+echo "Готово. Вход: admin@example.com / admin12345. Тестовые пользователи — пароль test12345"

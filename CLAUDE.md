@@ -43,7 +43,8 @@ tests/unit, tests/e2e    тесты
 3. Папка `src/app/(app)/clients/` по образцу `users/`: `page.tsx` (таблица с поиском, фильтрами, сортировкой, страницами), `schemas.ts` (zod), `actions.ts` (server actions), диалоги и формы.
 4. Пункт меню в `src/lib/navigation.ts` и иконка в `src/components/app-sidebar.tsx`.
 5. Новые действия — в `AUDIT_ACTION_LABELS` (`src/lib/audit.ts`).
-6. Тесты: правило доступа в `tests/unit`, главный сценарий в `tests/e2e`.
+6. Тестовые записи для проверки (придуманные ученики, курсы и т.п.) — в `prisma/demo-data.ts`, без дублей при повторном запуске. В `prisma/seed.ts` — только то, что нужно и на рабочем сервере.
+7. Тесты: правило доступа в `tests/unit`, главный сценарий в `tests/e2e`.
 
 Используй готовые компоненты: `PageHeader`, `TableToolbar`, `SortableHead`, `Pagination`, `EmptyState` (`src/components/data-table.tsx`), `FormField`, `ConfirmDialog`, `NativeSelect`.
 

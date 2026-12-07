@@ -1,6 +1,7 @@
 // Облачная среда разработки GitHub Codespaces.
 // На странице репозитория: Code → Codespaces → Create codespace on main.
-// Через 3–5 минут откроется редактор, а сайт — во вкладке «Ports» (порт 3000).
+// Через 3–5 минут сайт сам откроется в новой вкладке.
+// Изменения, которые Claude сохраняет на GitHub, подтягиваются сами (см. start.sh) — достаточно обновить страницу.
 {
   "name": "Шаблон бизнес-сервиса",
   "dockerComposeFile": "docker-compose.yml",
@@ -12,7 +13,10 @@
     "5432": { "label": "База данных", "onAutoForward": "silent" }
   },
   "postCreateCommand": "bash .devcontainer/setup.sh",
-  "postStartCommand": "nohup bash -c 'npm run dev > /tmp/next-dev.log 2>&1 &'",
+  "postStartCommand": "nohup bash .devcontainer/start.sh > /tmp/auto-update.log 2>&1 &",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
   "hostRequirements": { "cpus": 2, "memory": "4gb" },
   "customizations": {
     "vscode": {
