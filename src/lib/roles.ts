@@ -6,10 +6,13 @@
 export const ROLES = ["admin", "manager", "client"] as const;
 export type Role = (typeof ROLES)[number];
 
+// Названия ролей для онлайн-школы (урок 3).
+// Внутренние ключи (admin, manager, client) не меняем — меняются только подписи в интерфейсе,
+// поэтому база и уже созданные пользователи остаются как есть.
 export const ROLE_LABELS: Record<Role, string> = {
-  admin: "Владелец",
-  manager: "Менеджер",
-  client: "Клиент",
+  admin: "Эксперт",
+  manager: "Куратор",
+  client: "Ученик",
 };
 
 // Список действий в приложении. Добавляя новый раздел,
@@ -22,6 +25,8 @@ export const PERMISSIONS = {
   "audit.view": ["admin"],
   "courses.view": ["admin", "manager"],
   "courses.manage": ["admin"],
+  // Список учеников: эксперт и кураторы (только просмотр)
+  "students.view": ["admin", "manager"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

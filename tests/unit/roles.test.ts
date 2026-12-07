@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, isRole, PERMISSIONS, ROLES } from "@/lib/roles";
+import { can, isRole, PERMISSIONS, roleLabel, ROLES } from "@/lib/roles";
 
 describe("права доступа", () => {
   it("владелец может управлять пользователями", () => {
@@ -15,6 +15,18 @@ describe("права доступа", () => {
   it("курсы видят владелец и менеджер, а меняет только владелец", () => {
     expect(can("admin", "courses.manage")).toBe(true);
     expect(can("manager", "courses.view")).toBe(true);
+    expect(can("manager", "courses.manage")).toBe(false);
+  });
+
+  it("роли названы под онлайн-школу: эксперт, куратор, ученик", () => {
+    expect(roleLabel("admin")).toBe("Эксперт");
+    expect(roleLabel("manager")).toBe("Куратор");
+    expect(roleLabel("client")).toBe("Ученик");
+  });
+
+  it("куратор видит учеников, но не управляет пользователями и курсами", () => {
+    expect(can("manager", "students.view")).toBe(true);
+    expect(can("manager", "users.manage")).toBe(false);
     expect(can("manager", "courses.manage")).toBe(false);
   });
 
