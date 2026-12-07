@@ -8,6 +8,13 @@
 # Журнал: /tmp/auto-update.log, журнал сайта: /tmp/next-dev.log
 
 cd "$(dirname "$0")/.." || exit 1
+
+# Облачная среда запускает этот файл и сразу закрывает свою сессию.
+# Поэтому скрипт перезапускает сам себя отдельным фоновым процессом, который продолжит работать.
+if [ "${1:-}" != "--foreground" ]; then
+  setsid nohup bash "$0" --foreground > /tmp/auto-update.log 2>&1 < /dev/null &
+  exit 0
+fi
 BRANCH="${AUTO_UPDATE_BRANCH:-main}"
 
 start_site() {

@@ -13,7 +13,7 @@
     "5432": { "label": "База данных", "onAutoForward": "silent" }
   },
   "postCreateCommand": "bash .devcontainer/setup.sh",
-  "postStartCommand": "nohup bash .devcontainer/start.sh > /tmp/auto-update.log 2>&1 &",
+  "postStartCommand": "bash .devcontainer/start.sh",
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
