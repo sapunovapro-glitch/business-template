@@ -116,6 +116,7 @@ export default async function CoursesPage({ searchParams }: PageProps<"/courses"
                             description: course.description,
                             price: course.price.toFixed(2),
                             durationWeeks: course.durationWeeks,
+                            paymentLink: course.paymentLink,
                             published: course.published,
                           }}
                         />

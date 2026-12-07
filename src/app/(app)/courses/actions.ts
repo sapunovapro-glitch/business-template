@@ -45,7 +45,10 @@ export async function updateCourse(input: unknown): Promise<ActionResult> {
     const exists = await db.course.findUnique({ where: { id }, select: { id: true } });
     if (!exists) return { ok: false, error: "Курс не найден" };
 
-    await db.course.update({ where: { id }, data: { ...data, durationWeeks: data.durationWeeks ?? null } });
+    await db.course.update({
+      where: { id },
+      data: { ...data, durationWeeks: data.durationWeeks ?? null, paymentLink: data.paymentLink ?? null },
+    });
     await logAction({
       userId: access.user.id,
       action: "course.updated",

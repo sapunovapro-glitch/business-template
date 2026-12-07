@@ -24,6 +24,7 @@ export type CourseFormValues = {
   description: string;
   price: string;
   durationWeeks: number | null;
+  paymentLink: string | null;
   published: boolean;
 };
 
@@ -113,6 +114,21 @@ export function CourseFormDialog({ course }: { course?: CourseFormValues }) {
               />
             </FormField>
           </div>
+          <FormField
+            label="Ссылка на оплату"
+            htmlFor={`${prefix}-link`}
+            error={errors.paymentLink}
+            hint="Необязательно. Ссылка из личного кабинета банка — для оплаты по ссылке"
+          >
+            <Input
+              id={`${prefix}-link`}
+              name="paymentLink"
+              type="url"
+              placeholder="https://"
+              defaultValue={course?.paymentLink ?? ""}
+              aria-invalid={!!errors.paymentLink}
+            />
+          </FormField>
           <div className="flex items-center gap-2">
             <input
               id={`${prefix}-published`}

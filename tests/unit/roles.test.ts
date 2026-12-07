@@ -30,10 +30,18 @@ describe("права доступа", () => {
     expect(can("manager", "courses.manage")).toBe(false);
   });
 
-  it("клиенту закрыты все служебные разделы", () => {
+  it("клиенту закрыты все служебные разделы — открыто только то, что для учеников", () => {
+    // Права, которые нужны ученику. Добавляя новое право для учеников, впишите его сюда
+    const forClients = ["purchases.view"];
     for (const permission of Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[]) {
-      expect(can("client", permission)).toBe(false);
+      expect(can("client", permission)).toBe(forClients.includes(permission));
     }
+  });
+
+  it("оплаты видит и отмечает только эксперт", () => {
+    expect(can("admin", "payments.manage")).toBe(true);
+    expect(can("manager", "payments.view")).toBe(false);
+    expect(can("client", "payments.view")).toBe(false);
   });
 
   it("неизвестная или пустая роль не даёт никаких прав", () => {

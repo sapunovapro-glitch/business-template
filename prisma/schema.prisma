@@ -30,6 +30,7 @@ model User {
   accounts  Account[]
   files     FileUpload[]
   auditLogs AuditLog[]
+  orders    Order[]
 
   @@index([role])
   @@map("user")
@@ -134,9 +135,42 @@ model Course {
   durationWeeks Int?
   // Скрытые курсы ученики не видят
   published     Boolean  @default(true)
+  // Ссылка на оплату из личного кабинета банка (урок 4, оплата по ссылке). Необязательно
+  paymentLink   String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
+  orders Order[]
+
   @@index([published])
   @@map("course")
+}
+
+// ─── Оплаты (урок 4) ────────────────────────────────────────────────────
+
+model Order {
+  id                String    @id @default(cuid())
+  // Кто платит — всегда из сессии, никогда из формы
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId          String?
+  course            Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  // Что оплачивают — копия названия, чтобы история не менялась, если курс переименуют
+  title             String
+  // Сумма берётся из базы в момент создания заказа. Деньги — только Decimal
+  amount            Decimal   @db.Decimal(10, 2)
+  // pending — ждём оплату, paid — оплачен, failed — не прошла, canceled — отменён, refunded — возврат
+  status            String    @default("pending")
+  // Как платили: demo (учебная касса), tbank, link (ссылка банка, отмечается вручную)
+  provider          String
+  // Номер платежа в банке
+  providerPaymentId String?
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([provider, providerPaymentId])
+  @@index([userId])
+  @@index([status])
+  @@map("order")
 }

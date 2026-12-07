@@ -20,6 +20,12 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "course.created": "Добавлен курс",
   "course.updated": "Изменён курс",
   "course.deleted": "Удалён курс",
+  "order.created": "Создан заказ на оплату",
+  "order.paid": "Оплата получена",
+  "order.failed": "Оплата не прошла",
+  "order.marked_paid": "Оплата отмечена вручную",
+  "order.refunded": "Возврат оплаты",
+  "order.canceled": "Заказ отменён",
 };
 
 export function auditActionLabel(action: string): string {

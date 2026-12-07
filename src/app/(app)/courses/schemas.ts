@@ -18,6 +18,11 @@ export const courseSchema = z.object({
     emptyToUndefined,
     z.coerce.number("Укажите число недель").int("Целое число недель").min(1, "Хотя бы 1 неделя").max(520).optional(),
   ),
+  // Ссылка на оплату из личного кабинета банка (урок 4). Только https
+  paymentLink: z.preprocess(
+    emptyToUndefined,
+    z.url({ protocol: /^https$/, message: "Вставьте ссылку, которая начинается с https://" }).max(500).optional(),
+  ),
   // Галочка формы приходит как "on", отсутствие галочки — как пустое значение
   published: z.preprocess((value) => value === true || value === "on" || value === "true", z.boolean()),
 });

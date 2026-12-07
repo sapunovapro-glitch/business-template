@@ -27,6 +27,10 @@ export const PERMISSIONS = {
   "courses.manage": ["admin"],
   // Список учеников: эксперт и кураторы (только просмотр)
   "students.view": ["admin", "manager"],
+  // Оплаты (урок 4): ученик покупает курсы, все оплаты видит и отмечает только эксперт
+  "purchases.view": ["client"],
+  "payments.view": ["admin"],
+  "payments.manage": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
