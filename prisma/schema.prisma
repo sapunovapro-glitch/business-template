@@ -121,3 +121,22 @@ model AuditLog {
   @@index([userId])
   @@map("audit_log")
 }
+
+// ─── Курсы онлайн-школы ─────────────────────────────────────────────────
+
+model Course {
+  id            String   @id @default(cuid())
+  title         String
+  description   String   @default("")
+  // Цена в рублях. Деньги — только Decimal, не Float
+  price         Decimal  @db.Decimal(10, 2)
+  // Длительность в неделях (необязательно)
+  durationWeeks Int?
+  // Скрытые курсы ученики не видят
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([published])
+  @@map("course")
+}

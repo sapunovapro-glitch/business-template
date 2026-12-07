@@ -44,6 +44,17 @@ async function main() {
 
   // Тестовые данные новых разделов добавляйте ниже — так, чтобы повторный запуск не создавал дублей.
 
+  // Курсы (урок 2). У каждого постоянный id — повторный запуск не создаёт копий
+  const courses = [
+    { id: "demo-course-smm", title: "SMM с нуля", description: "Ведение соцсетей для экспертов: контент-план, оформление, первые клиенты", price: 15000, durationWeeks: 6 },
+    { id: "demo-course-figma", title: "Дизайн в Figma", description: "Макеты сайтов и соцсетей с нуля", price: 22000, durationWeeks: 8 },
+    { id: "demo-course-ai", title: "Нейросети для бизнеса", description: "Как экономить часы работы с помощью нейросетей", price: 9900, durationWeeks: 4 },
+    { id: "demo-course-draft", title: "Продажи в переписке", description: "Курс в разработке", price: 12000, durationWeeks: 3, published: false },
+  ];
+  for (const course of courses) {
+    await db.course.upsert({ where: { id: course.id }, update: {}, create: course });
+  }
+
   console.log(`Тестовые данные готовы. Пароль тестовых пользователей: ${DEMO_PASSWORD}`);
 }
 

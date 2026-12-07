@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, FileText, History, LayoutDashboard, UserRound, Users } from "lucide-react";
+import { BookOpen, Building2, FileText, History, LayoutDashboard, UserRound, Users } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -21,6 +21,7 @@ import type { NavItem } from "@/lib/navigation";
 const ICONS: Record<NavItem["icon"], React.ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
   users: Users,
+  courses: BookOpen,
   files: FileText,
   audit: History,
   profile: UserRound,

@@ -7,12 +7,13 @@ import type { Permission } from "@/lib/roles";
 export type NavItem = {
   title: string;
   href: string;
-  icon: "dashboard" | "users" | "files" | "audit" | "profile";
+  icon: "dashboard" | "users" | "courses" | "files" | "audit" | "profile";
   permission?: Permission;
 };
 
 export const NAV_ITEMS: NavItem[] = [
   { title: "Обзор", href: "/dashboard", icon: "dashboard", permission: "dashboard.view" },
+  { title: "Курсы", href: "/courses", icon: "courses", permission: "courses.view" },
   { title: "Пользователи", href: "/users", icon: "users", permission: "users.view" },
   { title: "Файлы", href: "/files", icon: "files" },
   { title: "Журнал действий", href: "/audit", icon: "audit", permission: "audit.view" },

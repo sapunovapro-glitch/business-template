@@ -17,6 +17,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "profile.password_changed": "Изменён пароль",
   "file.uploaded": "Загружен файл",
   "file.deleted": "Удалён файл",
+  "course.created": "Добавлен курс",
+  "course.updated": "Изменён курс",
+  "course.deleted": "Удалён курс",
 };
 
 export function auditActionLabel(action: string): string {

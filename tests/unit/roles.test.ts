@@ -12,6 +12,12 @@ describe("права доступа", () => {
     expect(can("manager", "audit.view")).toBe(false);
   });
 
+  it("курсы видят владелец и менеджер, а меняет только владелец", () => {
+    expect(can("admin", "courses.manage")).toBe(true);
+    expect(can("manager", "courses.view")).toBe(true);
+    expect(can("manager", "courses.manage")).toBe(false);
+  });
+
   it("клиенту закрыты все служебные разделы", () => {
     for (const permission of Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[]) {
       expect(can("client", permission)).toBe(false);

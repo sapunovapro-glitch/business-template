@@ -20,6 +20,8 @@ export const PERMISSIONS = {
   "users.manage": ["admin"],
   "files.view_all": ["admin"],
   "audit.view": ["admin"],
+  "courses.view": ["admin", "manager"],
+  "courses.manage": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
