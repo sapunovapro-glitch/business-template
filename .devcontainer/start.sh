@@ -34,14 +34,27 @@ log() { echo "$(date +%H:%M:%S) $*"; }
 
 start_site
 
-if [ -n "${CODESPACE_NAME:-}" ] && command -v gh > /dev/null; then
-  # Если не получится — сайт всё равно открывается у владельца среды; адрес можно открыть во вкладке Ports
-  gh codespace ports visibility 3000:public -c "$CODESPACE_NAME" > /dev/null 2>&1 \
-    && log "Адрес сайта открыт" || log "Не удалось открыть адрес сайта автоматически"
-fi
+# Открытый адрес нужен, чтобы банк мог прислать уведомление об оплате.
+# Если не получится — сайт всё равно открывается у владельца среды (вкладка Ports).
+make_public() {
+  [ -n "${CODESPACE_NAME:-}" ] && command -v gh > /dev/null || return 0
+  gh codespace ports visibility 3000:public -c "$CODESPACE_NAME" > /dev/null 2>&1
+}
 
+# Ждём, пока сайт запустится, и только потом открываем адрес:
+# до этого облако ещё не знает про порт 3000 и может сбросить настройку.
+for _ in $(seq 1 60); do
+  curl -s -o /dev/null --max-time 5 http://localhost:3000/api/health && break
+  sleep 5
+done
+make_public && log "Адрес сайта открыт" || log "Не удалось открыть адрес сайта автоматически"
+
+tick=0
 while true; do
   sleep 20
+  # Раз в 5 минут повторяем: после перезапуска среды облако может снова закрыть адрес
+  tick=$((tick + 1))
+  if [ $((tick % 15)) -eq 0 ]; then make_public; fi
   git fetch -q origin "$BRANCH" 2>/dev/null || continue
   [ "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$BRANCH")" ] && continue
 
