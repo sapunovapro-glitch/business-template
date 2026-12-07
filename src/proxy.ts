@@ -4,7 +4,8 @@ import { getSessionCookie } from "better-auth/cookies";
 // Быстрая предварительная проверка: если cookie входа нет — сразу на страницу входа.
 // Это НЕ защита данных. Настоящая проверка — в src/lib/session.ts на каждой странице и в каждом действии.
 
-const PUBLIC_PATHS = ["/login", "/register"];
+// /request — публичная форма «Оставить заявку» (урок 7)
+const PUBLIC_PATHS = ["/login", "/register", "/request"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

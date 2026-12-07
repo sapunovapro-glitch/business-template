@@ -97,6 +97,18 @@ async function main() {
     });
   }
 
+  // Заявки (урок 7): часть назначена куратору Марии
+  const maria = await db.user.findUnique({ where: { email: "maria@example.com" }, select: { id: true } });
+  const leads = [
+    { id: "demo-lead-1", name: "Ирина Ковалёва", phone: "79001110001", source: "site", status: "new", courseId: "demo-course-smm" },
+    { id: "demo-lead-2", name: "Пётр Соколов", phone: "79001110002", source: "webinar", status: "consultation", courseId: "demo-course-figma", assigneeId: maria?.id },
+    { id: "demo-lead-3", name: "Елена Морозова", phone: "79001110003", source: "telegram", status: "awaiting_payment", courseId: "demo-course-ai", assigneeId: maria?.id },
+    { id: "demo-lead-4", name: "Дмитрий Орлов", phone: "79001110004", source: "call", status: "rejected" },
+  ];
+  for (const lead of leads) {
+    await db.lead.upsert({ where: { id: lead.id }, update: {}, create: lead });
+  }
+
   console.log(`Тестовые данные готовы. Пароль тестовых пользователей: ${DEMO_PASSWORD}`);
 }
 
