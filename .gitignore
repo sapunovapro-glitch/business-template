@@ -50,3 +50,6 @@ next-env.d.ts
 # результаты тестов
 /test-results
 /playwright-report
+
+# Служебный файл облачной среды
+nohup.out
