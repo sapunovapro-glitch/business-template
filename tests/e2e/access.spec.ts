@@ -20,7 +20,7 @@ test("владелец видит обзор и раздел пользоват�
   await login(page, ADMIN.email, ADMIN.password);
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "Обзор" })).toBeVisible();
-  await page.goto("/users");
+  await page.goto(`/users?q=${encodeURIComponent(ADMIN.email)}`);
   await expect(page.getByRole("heading", { name: "Пользователи" })).toBeVisible();
   await expect(page.getByText(ADMIN.email)).toBeVisible();
 });
