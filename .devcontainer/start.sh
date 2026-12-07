@@ -9,12 +9,19 @@
 
 cd "$(dirname "$0")/.." || exit 1
 
-# Облачная среда запускает этот файл и сразу закрывает свою сессию.
-# Поэтому скрипт перезапускает сам себя отдельным фоновым процессом, который продолжит работать.
-if [ "${1:-}" != "--foreground" ]; then
-  setsid nohup bash "$0" --foreground > /tmp/auto-update.log 2>&1 < /dev/null &
+# Скрипт запускается при старте среды и каждый раз, когда открывается редактор.
+# Работает всегда только одна копия: если она уже запущена — выходим.
+PIDFILE=/tmp/auto-update.pid
+if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   exit 0
 fi
+# Облачная среда закрывает сессию, из которой запустила скрипт.
+# Поэтому скрипт перезапускает сам себя отдельным фоновым процессом, который продолжит работать.
+if [ "${1:-}" != "--foreground" ]; then
+  setsid nohup bash "$0" --foreground >> /tmp/auto-update.log 2>&1 < /dev/null &
+  exit 0
+fi
+echo $$ > "$PIDFILE"
 BRANCH="${AUTO_UPDATE_BRANCH:-main}"
 
 start_site() {
