@@ -51,6 +51,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "knowledge.created": "Добавлено в базу знаний",
   "knowledge.updated": "Изменено в базе знаний",
   "knowledge.deleted": "Удалено из базы знаний",
+  "bot.expert_replied": "Эксперт ответил клиенту в боте",
+  "bot.data_deleted": "Человек удалил свои данные из бота",
+  "bot.mode_changed": "Кто отвечает в боте: ИИ или эксперт",
 };
 
 export function auditActionLabel(action: string): string {

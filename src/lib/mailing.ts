@@ -6,9 +6,11 @@ import { mailMode, sendMail } from "@/lib/mail";
 import { siteUrl } from "@/lib/payments";
 import { dateKey, nextDateKey, zonedToUtc } from "@/lib/schedule";
 import { unsubscribeToken } from "@/lib/unsubscribe";
+import { salesBotToken, telegramApi } from "@/lib/telegram";
 import {
   MAILING_GROUPS,
   composeMailingLetter,
+  composeTelegramMailing,
   uniqueRecipients,
   type MailingGroupKey,
   type Recipient,
@@ -49,10 +51,22 @@ async function rawRecipients(choice: GroupChoice): Promise<Recipient[]> {
       });
       return bookings.map((b) => b.user);
     }
+    case "telegram_subscribers":
+      return [];
   }
 }
 
+/** Урок 4: подписчики бота продаж — только те, кто сам согласился на новости и не остановил бота. */
+async function telegramSubscribers(): Promise<Recipient[]> {
+  const contacts = await db.botContact.findMany({
+    where: { bot: "sales", blocked: false, consentAt: { not: null }, mailingConsentAt: { not: null } },
+    select: { chatId: true, name: true },
+  });
+  return contacts.map((c) => ({ email: "", name: c.name, chatId: c.chatId }));
+}
+
 export async function recipientsFor(choice: GroupChoice): Promise<Recipient[]> {
+  if (choice.key === "telegram_subscribers") return telegramSubscribers();
   const [list, unsubscribed] = await Promise.all([
     rawRecipients(choice),
     db.emailUnsubscribe.findMany({ select: { email: true } }),
@@ -75,8 +89,11 @@ export type SendResult = { ok: true; total: number; sent: number; failed: number
  * черновик переходит в «Отправляется» только один раз.
  */
 export async function sendMailing(mailingId: string, actorId: string): Promise<SendResult> {
+  const draft = await db.mailing.findUnique({ where: { id: mailingId }, select: { groupKey: true } });
+  const viaTelegram = draft?.groupKey === "telegram_subscribers";
   const mode = mailMode();
-  if (mode === "off") return { ok: false, error: "Почта не подключена: заполните SMTP_HOST и другие настройки почты в .env" };
+  if (viaTelegram && !salesBotToken()) return { ok: false, error: "Бот продаж не подключён: добавьте TG_SALES_BOT_TOKEN в .env" };
+  if (!viaTelegram && mode === "off") return { ok: false, error: "Почта не подключена: заполните SMTP_HOST и другие настройки почты в .env" };
 
   const started = await db.mailing.updateMany({ where: { id: mailingId, status: "draft" }, data: { status: "sending" } });
   if (started.count === 0) return { ok: false, error: "Эта рассылка уже отправлена или отменена" };
@@ -86,6 +103,19 @@ export async function sendMailing(mailingId: string, actorId: string): Promise<S
   let sent = 0;
   let failed = 0;
   for (const r of recipients) {
+    if (r.chatId) {
+      const ok = await telegramApi(
+        "sendMessage",
+        { chat_id: r.chatId, text: composeTelegramMailing({ name: r.name, subject: mailing.subject, body: mailing.body }) },
+        10_000,
+        salesBotToken(),
+      );
+      if (ok) sent++;
+      else failed++;
+      // Telegram разрешает боту не больше ~30 сообщений в секунду — идём спокойно
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      continue;
+    }
     const ok = await sendMail({
       to: r.email,
       subject: mailing.subject,
@@ -104,7 +134,7 @@ export async function sendMailing(mailingId: string, actorId: string): Promise<S
 
   await db.mailing.update({
     where: { id: mailing.id },
-    data: { status: "done", total: recipients.length, sent, failed, demo: mode === "demo", sentAt: new Date() },
+    data: { status: "done", total: recipients.length, sent, failed, demo: !viaTelegram && mode === "demo", sentAt: new Date() },
   });
   await logAction({
     userId: actorId,
@@ -113,5 +143,5 @@ export async function sendMailing(mailingId: string, actorId: string): Promise<S
     entityId: mailing.id,
     details: { group: mailing.groupLabel, sent, failed },
   });
-  return { ok: true, total: recipients.length, sent, failed, demo: mode === "demo" };
+  return { ok: true, total: recipients.length, sent, failed, demo: !viaTelegram && mode === "demo" };
 }

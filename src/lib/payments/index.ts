@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { logAction } from "@/lib/audit";
 import { formatMoney } from "@/lib/format";
 import { notifyTelegram } from "@/lib/telegram";
+import { markLeadsPaid } from "@/lib/sales-paid";
 import { demoProvider } from "./demo";
 import { linkProvider } from "./link";
 import { tbankProvider } from "./tbank";
@@ -81,8 +82,10 @@ export async function processNotification(
       details: { title: order.title, amount: order.amount.toString(), provider: provider.name },
     });
     // Модуль автоматизации, урок 2: эксперт сразу узнаёт об оплате в боте школы
-    const payer = await db.user.findUnique({ where: { id: order.userId }, select: { name: true } });
+    const payer = await db.user.findUnique({ where: { id: order.userId }, select: { name: true, email: true } });
     await notifyTelegram(`Новая оплата: ${formatMoney(order.amount.toNumber())}\n${order.title}\n${payer?.name ?? ""}`.trim());
+    // Модуль автоматизации, урок 4: заявка с той же почтой становится «Оплачено», бот продаж благодарит
+    if (payer?.email) await markLeadsPaid(payer.email, order.title);
     return "ok";
   }
 

@@ -10,6 +10,7 @@ import { draftLeadReply, draftMailingFromRequest } from "@/lib/ai-assistant";
 import { aiMode } from "@/lib/ai";
 import { APP_NAME } from "@/lib/config";
 import { mailMode, sendMail } from "@/lib/mail";
+import { expertReply, returnToAi } from "@/lib/sales-bot";
 
 // Бот школы — служебный бот для команды (модуль автоматизации, урок 2).
 // Отвечает только эксперту и кураторам, которые подключили Telegram в профиле сервиса.
@@ -90,7 +91,7 @@ async function linkByCode(chatId: string, code: string): Promise<void> {
 // ─── Рассылка ───────────────────────────────────────────────────────────
 
 async function showGroups(chatId: string) {
-  const keys = ["all_students", "leads_unpaid", "bookings_tomorrow"] as const;
+  const keys = ["all_students", "leads_unpaid", "bookings_tomorrow", "telegram_subscribers"] as const;
   const counts = await Promise.all(keys.map((key) => recipientsFor({ key }).then((r) => r.length)));
   const buttons: InlineButton[][] = keys.map((key, i) => [{ text: `${MAILING_GROUPS[key]} — ${counts[i]}`, callback_data: `mail:group:${key}` }]);
   buttons.splice(1, 0, [{ text: `${MAILING_GROUPS.course_students}…`, callback_data: "mail:courses" }]);
@@ -154,7 +155,11 @@ async function showDraft(
     },
   });
   const demoNote =
-    mailMode() === "demo" ? "\n\nПочта ещё не подключена: письма пройдут в учебном режиме и настоящим людям не уйдут." : "";
+    choice.key === "telegram_subscribers"
+      ? "\n\nУйдёт сообщением в бот продаж."
+      : mailMode() === "demo"
+        ? "\n\nПочта ещё не подключена: письма пройдут в учебном режиме и настоящим людям не уйдут."
+        : "";
   await sendTelegramMessage(
     chatId,
     `Проверьте рассылку.\n\nКому: ${label} — ${recipients.length} ${plural(recipients.length, ["человек", "человека", "человек"])}\nТема: ${parts.subject}\n\n${parts.body}${demoNote}`,
@@ -262,7 +267,56 @@ async function sendLeadReply(chatId: string, user: { id: string; role: string })
   await sendTelegramMessage(chatId, `Ответ отправлен${demo}. Он сохранён в истории заявки.`);
 }
 
+// ─── Урок 4: эксперт отвечает клиенту из бота продаж ────────────────────
+
+/** Переписку видит эксперт и куратор, которому назначена заявка этого клиента. */
+async function visibleContact(user: { id: string; role: string }, contactId: string) {
+  if (!can(user.role, "chats.view")) return null;
+  return db.botContact.findFirst({
+    where: { id: contactId, ...(can(user.role, "leads.view_all") ? {} : { lead: { assigneeId: user.id } }) },
+    select: { id: true, name: true, mode: true },
+  });
+}
+
+async function onSalesCallback(chatId: string, data: string, user: { id: string; role: string }) {
+  const [, action, contactId] = data.split(":");
+  const contact = contactId ? await visibleContact(user, contactId) : null;
+  if (!contact) {
+    await sendTelegramMessage(chatId, "Эта переписка вам не назначена или уже удалена.");
+    return;
+  }
+  if (action === "reply") {
+    await setState(chatId, "sales_reply", { contactId: contact.id });
+    await sendTelegramMessage(
+      chatId,
+      `Напишите ответ для ${contact.name || "клиента"} одним сообщением — бот продаж перешлёт его от имени школы.\nПока отвечаете вы, ИИ молчит.\n\nПередумали — /cancel`,
+    );
+    return;
+  }
+  if (action === "ai") {
+    await returnToAi(contact.id);
+    await sendTelegramMessage(chatId, `Готово: ${contact.name || "клиенту"} снова отвечает ИИ.`);
+  }
+}
+
+async function onSalesReplyText(chatId: string, user: { id: string; role: string }, contactId: string, text: string) {
+  await clearState(chatId);
+  const contact = await visibleContact(user, contactId);
+  if (!contact) {
+    await sendTelegramMessage(chatId, "Эта переписка вам не назначена или уже удалена.");
+    return;
+  }
+  await db.botContact.update({ where: { id: contact.id }, data: { mode: "expert" } });
+  const ok = await expertReply(contact.id, user.id, text.slice(0, 3000));
+  await sendTelegramMessage(
+    chatId,
+    ok ? "Отправлено клиенту. Его ответ придёт сюда." : "Не получилось отправить: клиент остановил бота или бот продаж не подключён.",
+    [[{ text: "Ответить ещё", callback_data: `sales:reply:${contact.id}` }], [{ text: "Вернуть ИИ", callback_data: `sales:ai:${contact.id}` }]],
+  );
+}
+
 async function onCallback(chatId: string, data: string, user: { id: string; role: string }) {
+  if (data.startsWith("sales:")) return onSalesCallback(chatId, data, user);
   if (data.startsWith("lead:")) {
     const [, action, arg] = data.split(":");
     if (action === "reply" && arg) return prepareLeadReply(chatId, user, arg);
@@ -319,7 +373,7 @@ async function onCallback(chatId: string, data: string, user: { id: string; role
     }
     const demo = result.demo ? " (учебная почта: настоящим людям письма не ушли)" : "";
     const failed = result.failed ? `\nНе удалось отправить: ${result.failed}.` : "";
-    await sendTelegramMessage(chatId, `Готово! Отправлено писем: ${result.sent} из ${result.total}${demo}.${failed}\nИстория — в разделе «Рассылки».`);
+    await sendTelegramMessage(chatId, `Готово! Отправлено: ${result.sent} из ${result.total}${demo}.${failed}\nИстория — в разделе «Рассылки».`);
   }
 }
 
@@ -362,6 +416,10 @@ export async function handleTeamUpdate(update: TgUpdate): Promise<void> {
   }
 
   const state = await db.telegramChatState.findUnique({ where: { chatId } });
+  if (state?.step === "sales_reply" && text && !text.startsWith("/")) {
+    const data = state.data as { contactId?: string };
+    if (data.contactId) return onSalesReplyText(chatId, user, data.contactId, text);
+  }
   if (state?.step === "mail_text" && text && !text.startsWith("/") && can(user.role, "mailings.manage")) {
     const data = state.data as { key?: string; courseId?: string | null };
     if (isMailingGroup(data.key)) {

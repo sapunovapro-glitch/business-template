@@ -73,6 +73,12 @@ export function launchChecks({ env, operator, demoUsers, demoCourses, publishedC
       hint: "Необязательно, но удобно: TELEGRAM_BOT_TOKEN в .env, затем каждый сотрудник нажимает «Подключить Telegram» в профиле.",
     },
     {
+      id: "sales_bot",
+      title: "Бот продаж отвечает клиентам в Telegram",
+      status: env.TG_SALES_BOT_TOKEN ? "ok" : "warn",
+      hint: "Необязательно: TG_SALES_BOT_TOKEN в .env — отдельный бот от @BotFather (модуль автоматизации, урок 4).",
+    },
+    {
       id: "ai",
       title: "Подключена нейросеть для помощника в боте",
       status: env.ANTHROPIC_API_KEY ? "ok" : "warn",

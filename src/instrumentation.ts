@@ -1,8 +1,9 @@
 // Выполняется один раз при запуске сервиса.
-// Модуль автоматизации, урок 2: запускаем бота школы, если в .env есть TELEGRAM_BOT_TOKEN.
+// Модуль автоматизации: запускаем ботов, у которых в .env есть токен
+// (урок 2 — бот школы TELEGRAM_BOT_TOKEN, урок 4 — бот продаж TG_SALES_BOT_TOKEN).
 
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  const { startTeamBot } = await import("@/lib/team-bot-poller");
-  startTeamBot();
+  const { startBots } = await import("@/lib/bots");
+  startBots();
 }

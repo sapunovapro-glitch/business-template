@@ -163,6 +163,34 @@ async function main() {
     await db.knowledgeEntry.upsert({ where: { id: entry.id }, update: {}, create: entry });
   }
 
+  // Модуль автоматизации, урок 4: пример переписки в боте продаж — чтобы раздел «Диалоги» не был пустым
+  const smm = await db.course.findFirst({ where: { title: "SMM с нуля" }, select: { id: true } });
+  const demoChat = await db.botContact.upsert({
+    where: { bot_chatId: { bot: "sales", chatId: "demo-chat-1" } },
+    update: {},
+    create: {
+      bot: "sales",
+      chatId: "demo-chat-1",
+      name: "Ольга",
+      username: "olga_demo",
+      consentAt: new Date(),
+      mailingConsentAt: new Date(),
+      paymentCourseId: smm?.id ?? null,
+    },
+  });
+  if ((await db.botMessage.count({ where: { contactId: demoChat.id } })) === 0) {
+    const dialog: [string, string][] = [
+      ["client", "Здравствуйте! Сколько стоит курс по SMM?"],
+      ["bot", "«SMM с нуля» — 15 000 ₽. Ведение соцсетей для экспертов: контент-план, оформление, первые клиенты.\n\nХотите на этот курс? Напишите «беру»."],
+      ["client", "А подойдёт новичку?"],
+      ["bot", "Да, курс рассчитан на тех, кто начинает с нуля. Можно оставить телефон — эксперт расскажет подробнее."],
+    ];
+    const start = Date.now() - dialog.length * 60_000;
+    for (const [i, [role, text]] of dialog.entries()) {
+      await db.botMessage.create({ data: { contactId: demoChat.id, role, text, createdAt: new Date(start + i * 60_000) } });
+    }
+  }
+
   console.log(`Тестовые данные готовы. Пароль тестовых пользователей: ${DEMO_PASSWORD}`);
 }
 

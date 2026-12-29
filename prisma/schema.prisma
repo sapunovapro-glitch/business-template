@@ -338,7 +338,9 @@ model Lead {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  comments LeadComment[]
+  comments    LeadComment[]
+  // Модуль автоматизации, урок 4: переписка в боте продаж
+  botContacts BotContact[]
 
   @@index([status])
   @@index([assigneeId])
@@ -463,4 +465,54 @@ model AiRequest {
 
   @@index([createdAt])
   @@map("ai_request")
+}
+
+// ─── Модуль автоматизации, урок 4: бот продаж ───────────────────────────
+
+// Человек, который написал боту продаж (бот поддержки из урока 5 хранит своих здесь же)
+model BotContact {
+  id               String    @id @default(cuid())
+  // Какой бот: sales — продаж
+  bot              String
+  chatId           String
+  // Имя из Telegram — чтобы обращаться по имени
+  name             String    @default("")
+  username         String?
+  phone            String?
+  email            String?
+  // Заявка в разделе «Заявки» — появляется, когда человек оставил телефон
+  leadId           String?
+  lead             Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  // Согласие на обработку персональных данных и отдельно — на рассылку
+  consentAt        DateTime?
+  mailingConsentAt DateTime?
+  // Кто отвечает: ai — бот, expert — эксперт (бот молчит)
+  mode             String    @default("ai")
+  // Когда бот дал ссылку на оплату, на какой курс, и когда напомнил о ней
+  paymentLinkAt    DateTime?
+  paymentCourseId  String?
+  remindedAt       DateTime?
+  // Человек остановил бота в Telegram — писать ему нельзя
+  blocked          Boolean   @default(false)
+  lastMessageAt    DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+
+  messages BotMessage[]
+
+  @@unique([bot, chatId])
+  @@index([leadId])
+  @@map("bot_contact")
+}
+
+// Сообщения переписки: client — человек, bot — бот, expert — эксперт через бота школы
+model BotMessage {
+  id        String     @id @default(cuid())
+  contactId String
+  contact   BotContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  role      String
+  text      String
+  createdAt DateTime   @default(now())
+
+  @@index([contactId, createdAt])
+  @@map("bot_message")
 }

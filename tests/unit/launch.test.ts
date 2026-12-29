@@ -16,6 +16,7 @@ const readyEnv = {
   SMTP_USER: "school@yandex.ru",
   SMTP_PASSWORD: "app-password",
   ANTHROPIC_API_KEY: "key",
+  TG_SALES_BOT_TOKEN: "456:SALES",
 };
 
 describe("проверка перед запуском", () => {

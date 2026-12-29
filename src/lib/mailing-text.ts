@@ -6,6 +6,8 @@ export const MAILING_GROUPS = {
   course_students: "Ученики курса",
   leads_unpaid: "Оставили заявку и не оплатили",
   bookings_tomorrow: "Записаны на консультацию завтра",
+  // Модуль автоматизации, урок 4: рассылка в Telegram тем, кто согласился в боте продаж
+  telegram_subscribers: "Подписчики бота продаж (в Telegram)",
 } as const;
 
 export type MailingGroupKey = keyof typeof MAILING_GROUPS;
@@ -50,7 +52,8 @@ export function composeMailingLetter(options: { name: string; body: string; unsu
   ].join("\n");
 }
 
-export type Recipient = { email: string; name: string };
+// chatId — получатель в Telegram (урок 4): ему уходит сообщение в бот продаж, а не письмо
+export type Recipient = { email: string; name: string; chatId?: string };
 
 /** Учебные адреса тестовых данных (anna@example.com, …@test.local): настоящей почтой на них не пишем. */
 export function isTestAddress(email: string): boolean {
@@ -72,4 +75,10 @@ export function uniqueRecipients(list: Recipient[], unsubscribed: Set<string>, s
     result.push({ email, name: r.name });
   }
   return result;
+}
+
+/** Сообщение рассылки в Telegram (урок 4): обращение по имени, тема, текст и как отписаться. */
+export function composeTelegramMailing(options: { name: string; subject: string; body: string }): string {
+  const name = options.name.trim().split(/\s+/)[0];
+  return [name ? `${name}, здравствуйте!` : "Здравствуйте!", "", options.subject, "", options.body, "", "Не хотите получать новости — /stop"].join("\n");
 }

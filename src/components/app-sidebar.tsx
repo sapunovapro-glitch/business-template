@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, BookOpenCheck, Building2, Inbox, CalendarCheck, CalendarClock, CalendarPlus, CreditCard, FileText, GraduationCap, Library, Mail, ShoppingBag, History, LayoutDashboard, Rocket, UserRound, Users } from "lucide-react";
+import { BookOpen, BookOpenCheck, Building2, Inbox, CalendarCheck, CalendarClock, CalendarPlus, CreditCard, FileText, GraduationCap, Library, Mail, MessagesSquare, ShoppingBag, History, LayoutDashboard, Rocket, UserRound, Users } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -35,6 +35,7 @@ const ICONS: Record<NavItem["icon"], React.ComponentType<{ className?: string }>
   launch: Rocket,
   mailings: Mail,
   knowledge: Library,
+  chats: MessagesSquare,
   profile: UserRound,
 };
 

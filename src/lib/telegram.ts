@@ -12,13 +12,21 @@ export function botToken(): string | null {
   return process.env.TELEGRAM_BOT_TOKEN?.trim() || null;
 }
 
-/** Вызов метода Telegram. Ошибка Telegram никогда не ломает работу сервиса — только пишется в журнал сервера. */
+/** Токен бота продаж (модуль автоматизации, урок 4) — отдельный бот для клиентов. */
+export function salesBotToken(): string | null {
+  return process.env.TG_SALES_BOT_TOKEN?.trim() || null;
+}
+
+/**
+ * Вызов метода Telegram. Ошибка Telegram никогда не ломает работу сервиса — только пишется в журнал сервера.
+ * token — какой бот отвечает; по умолчанию бот школы.
+ */
 export async function telegramApi<T = unknown>(
   method: string,
   params: Record<string, unknown> = {},
   timeoutMs = 10_000,
+  token: string | null = botToken(),
 ): Promise<T | null> {
-  const token = botToken();
   if (!token) return null;
   try {
     const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
@@ -42,13 +50,23 @@ export async function telegramApi<T = unknown>(
 
 export type InlineButton = { text: string; callback_data?: string; url?: string };
 
-export async function sendTelegramMessage(chatId: string, text: string, buttons?: InlineButton[][]): Promise<boolean> {
-  const result = await telegramApi("sendMessage", {
-    chat_id: chatId,
-    text,
-    disable_web_page_preview: true,
-    ...(buttons && { reply_markup: { inline_keyboard: buttons } }),
-  });
+export async function sendTelegramMessage(
+  chatId: string,
+  text: string,
+  buttons?: InlineButton[][],
+  token: string | null = botToken(),
+): Promise<boolean> {
+  const result = await telegramApi(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text,
+      disable_web_page_preview: true,
+      ...(buttons && { reply_markup: { inline_keyboard: buttons } }),
+    },
+    10_000,
+    token,
+  );
   return result !== null;
 }
 
