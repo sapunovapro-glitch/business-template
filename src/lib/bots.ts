@@ -4,6 +4,7 @@ import { handleTeamUpdate, type TgUpdate } from "@/lib/team-bot";
 import { handleSalesUpdate } from "@/lib/sales-bot";
 import { handleSupportUpdate } from "@/lib/support-bot";
 import { startSalesReminders } from "@/lib/sales-reminders";
+import { startReportScheduler } from "@/lib/reports";
 
 // Как боты получают сообщения (модуль автоматизации: урок 2 — бот школы, 4 — продаж, 5 — поддержки).
 // Сервис сам раз за разом спрашивает у Telegram: «есть новые сообщения?» (это называется long polling).
@@ -35,6 +36,8 @@ export function startBots(): void {
   globalForBots.botsStarted = true;
   for (const bot of BOTS) void loop(bot);
   startSalesReminders();
+  // Урок 6: утренняя сводка по расписанию — там же, где боты, чтобы её не слали две копии сервиса
+  startReportScheduler();
 }
 
 async function loop(bot: BotDefinition) {

@@ -550,3 +550,36 @@ model SupportQuestion {
   @@index([userId])
   @@map("support_question")
 }
+
+// ─── Модуль автоматизации, урок 6: утренняя сводка ──────────────────────
+
+// Настройки сводки — одна запись на всю школу (id = "main"). Меняет эксперт в разделе «Сводки»
+model ReportSettings {
+  id            String   @id @default("main")
+  enabled       Boolean  @default(true)
+  // Во сколько присылать, по времени школы: «09:00»
+  dailyTime     String   @default("09:00")
+  // По понедельникам — ещё и отчёт за неделю
+  weekly        Boolean  @default(true)
+  // Какие показатели показывать (ключи из src/lib/report-text.ts)
+  metrics       String[] @default(["leads", "payments", "revenue", "conversion", "questions"])
+  // Присылать кураторам тоже — без денег
+  managersToo   Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
+
+  @@map("report_settings")
+}
+
+// Какие сводки уже ушли — чтобы одна и та же не пришла дважды
+model ReportRun {
+  id        String   @id @default(cuid())
+  // daily — за день, weekly — за неделю
+  kind      String
+  // За какой день или неделю: «2027-01-11»
+  periodKey String
+  sentTo    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([kind, periodKey])
+  @@map("report_run")
+}

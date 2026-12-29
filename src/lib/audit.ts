@@ -59,6 +59,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "support.unlinked": "Ученик отключил бота поддержки",
   "support.question": "Вопрос ученика куратору",
   "support.answered": "Куратор ответил ученику",
+  "report.sent": "Сводка отправлена в Telegram",
+  "report.settings_changed": "Изменены настройки сводки",
 };
 
 export function auditActionLabel(action: string): string {

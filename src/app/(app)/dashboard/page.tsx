@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/lib/db";
+import { schoolFigures } from "@/lib/figures";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { LEAD_STATUS_LABELS } from "@/lib/leads";
 import { averageCheck, change, fillSeries, parsePeriod, percent, PERIODS, periodRange, type Period } from "@/lib/metrics";
@@ -88,13 +89,10 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const unit = Prisma.raw(bucket === "month" ? "'month'" : "'day'");
   const format = Prisma.raw(bucket === "month" ? "'YYYY-MM'" : "'YYYY-MM-DD'");
 
-  const [revenueNow, revenuePrev, courseSales, newStudents, leadsCreated, leadsPaid, series, byCourse] = await Promise.all([
-    db.order.aggregate({ where: paidIn(start, now), _sum: { amount: true }, _count: true }),
-    db.order.aggregate({ where: paidIn(previousStart, start), _sum: { amount: true } }),
-    db.order.count({ where: { ...paidIn(start, now), courseId: { not: null } } }),
-    db.user.count({ where: { role: "client", createdAt: { gte: start } } }),
-    db.lead.count({ where: { createdAt: { gte: start } } }),
-    db.lead.count({ where: { createdAt: { gte: start }, status: "paid" } }),
+  // Модуль автоматизации, урок 6: главные цифры считает schoolFigures — тот же расчёт, что в утренней сводке
+  const [figures, previous, series, byCourse] = await Promise.all([
+    schoolFigures(start, now),
+    schoolFigures(previousStart, start),
     // Выручка по дням (или месяцам) по времени школы
     db.$queryRaw<{ key: string; value: number }[]>`
       SELECT to_char(date_trunc(${unit}, ("paidAt" AT TIME ZONE 'UTC') AT TIME ZONE ${SCHOOL_TIME_ZONE}), ${format}) AS key,
@@ -111,7 +109,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     }),
   ]);
 
-  const revenue = revenueNow._sum.amount?.toNumber() ?? 0;
+  const { revenue, courseSales, newStudents, leads: leadsCreated, leadsPaid } = figures;
   const keys = timeKeys(period, start, now);
   const chart = fillSeries(
     keys.map((k) => k.key),
@@ -128,12 +126,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
       {/* Три цифры, которые эксперт смотрит каждое утро */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat title="Выручка" value={formatMoney(revenue)} icon={Wallet} delta={change(revenue, revenuePrev._sum.amount?.toNumber() ?? 0)} />
+        <Stat title="Выручка" value={formatMoney(revenue)} icon={Wallet} delta={change(revenue, previous.revenue)} />
         <Stat title="Продажи курсов" value={formatNumber(courseSales)} icon={CreditCard} />
         <Stat title="Новые ученики" value={formatNumber(newStudents)} icon={GraduationCap} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Stat title="Средний чек" value={formatMoney(averageCheck(revenue, revenueNow._count))} icon={Receipt} hint={`Оплат: ${revenueNow._count}`} />
+        <Stat title="Средний чек" value={formatMoney(averageCheck(revenue, figures.payments))} icon={Receipt} hint={`Оплат: ${figures.payments}`} />
         <Stat
           title="Заявки → оплаты"
           value={`${percent(leadsPaid, leadsCreated)}%`}

@@ -12,6 +12,7 @@ import { APP_NAME } from "@/lib/config";
 import { mailMode, sendMail } from "@/lib/mail";
 import { expertReply, returnToAi } from "@/lib/sales-bot";
 import { answerQuestion } from "@/lib/support";
+import { sendReport } from "@/lib/reports";
 
 // Бот школы — служебный бот для команды (модуль автоматизации, урок 2).
 // Отвечает только эксперту и кураторам, которые подключили Telegram в профиле сервиса.
@@ -54,7 +55,14 @@ function menu(role: string): { text: string; buttons?: InlineButton[][] } {
     return {
       text:
         "Бот школы на связи.\n\nСюда приходят уведомления о новых заявках, записях и оплатах.\n\nРассылку можно сделать кнопкой ниже — или просто напишите, кому и о чём, например:\n«Напомни про старт курса в понедельник тем, кто оставил заявку и не оплатил».",
-      buttons: [[{ text: "Новая рассылка", callback_data: "mail:new" }]],
+      buttons: [
+        [{ text: "Новая рассылка", callback_data: "mail:new" }],
+        // Урок 6: сводка по кнопке
+        [
+          { text: "Сводка сейчас", callback_data: "report:daily" },
+          { text: "Отчёт за неделю", callback_data: "report:weekly" },
+        ],
+      ],
     };
   }
   return { text: "Бот школы на связи.\n\nСюда приходят уведомления о заявках, которые назначены вам." };
@@ -349,6 +357,12 @@ async function onSupportReplyText(chatId: string, user: { id: string; role: stri
 }
 
 async function onCallback(chatId: string, data: string, user: { id: string; role: string }) {
+  if (data === "report:daily" || data === "report:weekly") {
+    if (!can(user.role, "reports.manage")) return;
+    await sendTelegramMessage(chatId, "Считаю цифры…");
+    await sendReport(data === "report:daily" ? "daily" : "weekly", { onlyChatId: chatId, actorId: user.id });
+    return;
+  }
   if (data.startsWith("support:")) return onSupportCallback(chatId, data, user);
   if (data.startsWith("sales:")) return onSalesCallback(chatId, data, user);
   if (data.startsWith("lead:")) {
