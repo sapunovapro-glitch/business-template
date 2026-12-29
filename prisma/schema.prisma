@@ -42,6 +42,11 @@ model User {
   mailings         Mailing[]
 
   @@index([role])
+  // Модуль автоматизации, урок 5: бот поддержки и вопросы куратору
+  botContacts      BotContact[]
+  supportQuestions SupportQuestion[] @relation("SupportAuthor")
+  supportAnswers   SupportQuestion[] @relation("SupportAnswerer")
+
   @@map("user")
 }
 
@@ -382,6 +387,8 @@ model Direction {
 // Живёт 15 минут и срабатывает один раз
 model TelegramLinkCode {
   code      String    @id
+  // Для какого бота: team — бот школы (урок 2), support — бот поддержки учеников (урок 5)
+  purpose   String    @default("team")
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
@@ -483,6 +490,9 @@ model BotContact {
   // Заявка в разделе «Заявки» — появляется, когда человек оставил телефон
   leadId           String?
   lead             Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  // Урок 5: ученик, который подключил бота поддержки в личном кабинете
+  userId           String?
+  user             User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Согласие на обработку персональных данных и отдельно — на рассылку
   consentAt        DateTime?
   mailingConsentAt DateTime?
@@ -501,6 +511,7 @@ model BotContact {
 
   @@unique([bot, chatId])
   @@index([leadId])
+  @@index([userId])
   @@map("bot_contact")
 }
 
@@ -515,4 +526,27 @@ model BotMessage {
 
   @@index([contactId, createdAt])
   @@map("bot_message")
+}
+
+// ─── Модуль автоматизации, урок 5: бот поддержки ────────────────────────
+
+// Вопрос ученика, на который ИИ не ответил (или возврат, жалоба) — отвечает куратор
+model SupportQuestion {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation("SupportAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  text         String
+  // question — вопрос, refund — возврат, complaint — жалоба
+  kind         String    @default("question")
+  // open — ждёт ответа, answered — отвечен
+  status       String    @default("open")
+  answer       String?
+  answeredById String?
+  answeredBy   User?     @relation("SupportAnswerer", fields: [answeredById], references: [id], onDelete: SetNull)
+  answeredAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("support_question")
 }

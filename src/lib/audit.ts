@@ -55,6 +55,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "bot.data_deleted": "Человек удалил свои данные из бота",
   "bot.reminders_sent": "Напоминания об оплате отправлены вручную",
   "bot.mode_changed": "Кто отвечает в боте: ИИ или эксперт",
+  "support.linked": "Ученик подключил бота поддержки",
+  "support.unlinked": "Ученик отключил бота поддержки",
+  "support.question": "Вопрос ученика куратору",
+  "support.answered": "Куратор ответил ученику",
 };
 
 export function auditActionLabel(action: string): string {

@@ -7,7 +7,7 @@ import type { Permission } from "@/lib/roles";
 export type NavItem = {
   title: string;
   href: string;
-  icon: "dashboard" | "users" | "students" | "courses" | "payments" | "purchases" | "booking" | "bookings" | "schedule" | "learn" | "leads" | "files" | "audit" | "launch" | "mailings" | "knowledge" | "chats" | "profile";
+  icon: "dashboard" | "users" | "students" | "courses" | "payments" | "purchases" | "booking" | "bookings" | "schedule" | "learn" | "leads" | "files" | "audit" | "launch" | "mailings" | "knowledge" | "chats" | "questions" | "profile";
   permission?: Permission;
 };
 
@@ -17,6 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
   { title: "Курсы", href: "/courses", icon: "courses", permission: "courses.view" },
   { title: "Заявки", href: "/leads", icon: "leads", permission: "leads.view" },
   { title: "Диалоги", href: "/chats", icon: "chats", permission: "chats.view" },
+  { title: "Вопросы учеников", href: "/questions", icon: "questions", permission: "questions.view" },
   { title: "Записи", href: "/bookings", icon: "bookings", permission: "bookings.view" },
   { title: "Расписание", href: "/schedule", icon: "schedule", permission: "schedule.manage" },
   { title: "Оплаты", href: "/payments", icon: "payments", permission: "payments.view" },

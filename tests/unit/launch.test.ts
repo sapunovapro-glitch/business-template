@@ -17,6 +17,7 @@ const readyEnv = {
   SMTP_PASSWORD: "app-password",
   ANTHROPIC_API_KEY: "key",
   TG_SALES_BOT_TOKEN: "456:SALES",
+  TG_SUPPORT_BOT_TOKEN: "789:SUPPORT",
 };
 
 describe("проверка перед запуском", () => {

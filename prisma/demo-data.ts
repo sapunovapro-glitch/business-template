@@ -191,6 +191,14 @@ async function main() {
     }
   }
 
+  // Модуль автоматизации, урок 5: пример вопроса ученика куратору
+  const demoStudent = await db.user.findFirst({ where: { role: "client", email: { endsWith: "@example.com" } }, orderBy: { createdAt: "asc" } });
+  if (demoStudent && (await db.supportQuestion.count({ where: { userId: demoStudent.id } })) === 0) {
+    await db.supportQuestion.create({
+      data: { userId: demoStudent.id, text: "Можно перенести консультацию на следующую неделю? На этой не получается.", kind: "question" },
+    });
+  }
+
   console.log(`Тестовые данные готовы. Пароль тестовых пользователей: ${DEMO_PASSWORD}`);
 }
 

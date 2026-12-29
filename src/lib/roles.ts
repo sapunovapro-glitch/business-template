@@ -55,6 +55,9 @@ export const PERMISSIONS = {
   "knowledge.manage": ["admin"],
   // Бот продаж (модуль автоматизации, урок 4): переписку видят эксперт и куратор (только своих клиентов)
   "chats.view": ["admin", "manager"],
+  // Бот поддержки (модуль автоматизации, урок 5): подключает ученик, на вопросы отвечают эксперт и кураторы
+  "support.connect": ["client"],
+  "questions.view": ["admin", "manager"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

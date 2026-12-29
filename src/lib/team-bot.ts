@@ -11,6 +11,7 @@ import { aiMode } from "@/lib/ai";
 import { APP_NAME } from "@/lib/config";
 import { mailMode, sendMail } from "@/lib/mail";
 import { expertReply, returnToAi } from "@/lib/sales-bot";
+import { answerQuestion } from "@/lib/support";
 
 // Бот школы — служебный бот для команды (модуль автоматизации, урок 2).
 // Отвечает только эксперту и кураторам, которые подключили Telegram в профиле сервиса.
@@ -66,7 +67,8 @@ async function linkByCode(chatId: string, code: string): Promise<void> {
     where: { code },
     include: { user: { select: { id: true, name: true, role: true, banned: true } } },
   });
-  const valid = record && !record.usedAt && record.expiresAt > new Date();
+  // Урок 5: ссылки для бота поддержки сюда не подходят
+  const valid = record && record.purpose === "team" && !record.usedAt && record.expiresAt > new Date();
   if (!valid || record.user.banned) {
     await sendTelegramMessage(chatId, "Ссылка устарела или уже использована. Откройте профиль в сервисе и нажмите «Подключить Telegram» ещё раз.");
     return;
@@ -315,7 +317,39 @@ async function onSalesReplyText(chatId: string, user: { id: string; role: string
   );
 }
 
+// ─── Урок 5: куратор отвечает ученику из бота поддержки ─────────────────
+
+async function onSupportCallback(chatId: string, data: string, user: { id: string; role: string }) {
+  const questionId = data.split(":")[2];
+  if (!can(user.role, "questions.view") || !questionId) return;
+  const question = await db.supportQuestion.findUnique({ where: { id: questionId }, include: { user: { select: { name: true } } } });
+  if (!question || question.status !== "open") {
+    await sendTelegramMessage(chatId, "На этот вопрос уже ответили.");
+    return;
+  }
+  await setState(chatId, "support_reply", { questionId: question.id });
+  await sendTelegramMessage(
+    chatId,
+    `Вопрос от ${question.user.name}:\n«${question.text.slice(0, 1000)}»\n\nНапишите ответ одним сообщением — он придёт ученику в бот поддержки и появится в его личном кабинете.\n\nПередумали — /cancel`,
+  );
+}
+
+async function onSupportReplyText(chatId: string, user: { id: string; role: string }, questionId: string, text: string) {
+  await clearState(chatId);
+  if (!can(user.role, "questions.view")) return;
+  const result = await answerQuestion(questionId, user.id, text);
+  if (!result.ok) {
+    await sendTelegramMessage(chatId, result.error);
+    return;
+  }
+  await sendTelegramMessage(
+    chatId,
+    result.delivered ? "Ответ отправлен ученику в Telegram и сохранён в его кабинете." : "Ответ сохранён — ученик увидит его в личном кабинете (бот поддержки у него не подключён).",
+  );
+}
+
 async function onCallback(chatId: string, data: string, user: { id: string; role: string }) {
+  if (data.startsWith("support:")) return onSupportCallback(chatId, data, user);
   if (data.startsWith("sales:")) return onSalesCallback(chatId, data, user);
   if (data.startsWith("lead:")) {
     const [, action, arg] = data.split(":");
@@ -416,6 +450,10 @@ export async function handleTeamUpdate(update: TgUpdate): Promise<void> {
   }
 
   const state = await db.telegramChatState.findUnique({ where: { chatId } });
+  if (state?.step === "support_reply" && text && !text.startsWith("/")) {
+    const data = state.data as { questionId?: string };
+    if (data.questionId) return onSupportReplyText(chatId, user, data.questionId, text);
+  }
   if (state?.step === "sales_reply" && text && !text.startsWith("/")) {
     const data = state.data as { contactId?: string };
     if (data.contactId) return onSalesReplyText(chatId, user, data.contactId, text);

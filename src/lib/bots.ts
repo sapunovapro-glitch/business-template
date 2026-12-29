@@ -1,10 +1,11 @@
 import "server-only";
-import { botToken, salesBotToken, telegramApi } from "@/lib/telegram";
+import { botToken, salesBotToken, supportBotToken, telegramApi } from "@/lib/telegram";
 import { handleTeamUpdate, type TgUpdate } from "@/lib/team-bot";
 import { handleSalesUpdate } from "@/lib/sales-bot";
+import { handleSupportUpdate } from "@/lib/support-bot";
 import { startSalesReminders } from "@/lib/sales-reminders";
 
-// Как боты получают сообщения (модуль автоматизации, урок 2, урок 4).
+// Как боты получают сообщения (модуль автоматизации: урок 2 — бот школы, 4 — продаж, 5 — поддержки).
 // Сервис сам раз за разом спрашивает у Telegram: «есть новые сообщения?» (это называется long polling).
 // Так боту не нужен свой адрес в интернете и домен: он работает и в облаке GitHub, и на сервере.
 // Каждый бот — со своим токеном и своим обработчиком. Запускаются один раз при старте сервиса —
@@ -21,6 +22,7 @@ type BotDefinition = {
 const BOTS: BotDefinition[] = [
   { name: "бот школы", tokenEnv: "TELEGRAM_BOT_TOKEN", token: botToken, handle: handleTeamUpdate },
   { name: "бот продаж", tokenEnv: "TG_SALES_BOT_TOKEN", token: salesBotToken, handle: handleSalesUpdate },
+  { name: "бот поддержки", tokenEnv: "TG_SUPPORT_BOT_TOKEN", token: supportBotToken, handle: handleSupportUpdate },
 ];
 
 const globalForBots = globalThis as unknown as { botsStarted?: boolean };

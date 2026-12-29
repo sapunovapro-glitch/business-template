@@ -10,6 +10,9 @@ import { formatDateTime, formatMoney, plural } from "@/lib/format";
 import { paidCourseIds } from "@/lib/learning";
 import { orderStatusLabel } from "@/lib/payments";
 import { requirePermission } from "@/lib/session";
+import { QUESTION_STATUS_LABELS } from "@/lib/support-text";
+import { supportBotToken } from "@/lib/telegram";
+import { AskCuratorForm, SupportConnect } from "./support-forms";
 
 // «Мой кабинет» (урок 6): всё по ученику на одном экране — курсы и прогресс, ближайшие записи, оплаты.
 // Ученик видит только своё: каждый запрос отфильтрован по его id из сессии.
@@ -20,7 +23,7 @@ export default async function LearnPage() {
   const user = await requirePermission("learn.view");
   const paid = await paidCourseIds(user.id);
 
-  const [courses, bookings, orders, done] = await Promise.all([
+  const [courses, bookings, orders, done, supportLinked, questions] = await Promise.all([
     db.course.findMany({
       where: { OR: [{ id: { in: [...paid] } }, { published: true }] },
       orderBy: { createdAt: "asc" },
@@ -34,6 +37,9 @@ export default async function LearnPage() {
     }),
     db.order.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
     db.lessonProgress.findMany({ where: { userId: user.id }, select: { lessonId: true } }),
+    // Модуль автоматизации, урок 5: помощник в Telegram и вопросы куратору — только свои
+    db.botContact.count({ where: { bot: "support", userId: user.id } }),
+    db.supportQuestion.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
   const doneIds = new Set(done.map((d) => d.lessonId));
   const myCourses = courses.filter((c) => paid.has(c.id));
@@ -149,6 +155,37 @@ export default async function LearnPage() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Вопросы куратору</CardTitle>
+            <CardDescription>Ответ придёт сюда{supportLinked ? " и в Telegram" : ""}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            {questions.map((q) => (
+              <div key={q.id} className="grid gap-1 text-sm" data-testid="my-question">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">{q.text}</span>
+                  <Badge variant={q.status === "answered" ? "default" : "outline"}>{QUESTION_STATUS_LABELS[q.status] ?? q.status}</Badge>
+                </div>
+                {q.answer && <p className="whitespace-pre-line text-muted-foreground">{q.answer}</p>}
+              </div>
+            ))}
+            <AskCuratorForm />
+          </CardContent>
+        </Card>
+        {supportBotToken() && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Помощник в Telegram</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <SupportConnect linked={supportLinked > 0} />
+            </CardContent>
+          </Card>
+        )}
       </div>
     </>
   );

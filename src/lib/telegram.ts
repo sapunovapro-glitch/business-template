@@ -17,6 +17,11 @@ export function salesBotToken(): string | null {
   return process.env.TG_SALES_BOT_TOKEN?.trim() || null;
 }
 
+/** Токен бота поддержки (модуль автоматизации, урок 5) — для учеников. */
+export function supportBotToken(): string | null {
+  return process.env.TG_SUPPORT_BOT_TOKEN?.trim() || null;
+}
+
 /**
  * Вызов метода Telegram. Ошибка Telegram никогда не ломает работу сервиса — только пишется в журнал сервера.
  * token — какой бот отвечает; по умолчанию бот школы.
