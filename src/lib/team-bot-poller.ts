@@ -14,18 +14,21 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function startTeamBot(): void {
   if (globalForBot.teamBotStarted) return;
-  if (!botToken() || process.env.TELEGRAM_POLLING === "false") return;
+  if (process.env.TELEGRAM_POLLING === "false") return;
   globalForBot.teamBotStarted = true;
   void loop();
 }
 
 async function loop() {
-  // Сначала проверяем токен. Неверный — пишем об этом один раз и пробуем снова раз в минуту
+  // Ждём токен: в облаке GitHub его вставляют в .env, когда сервис уже работает,
+  // и сервис подхватывает его сам — перезапускать ничего не нужно
+  while (!botToken()) await sleep(15_000);
+  // Проверяем токен. Неверный — пишем об этом один раз и пробуем снова (вдруг его уже исправили)
   let warned = false;
   while (!(await telegramApi<{ username?: string }>("getMe"))) {
     if (!warned) console.error("[бот школы] Telegram не принял токен — проверьте TELEGRAM_BOT_TOKEN в .env");
     warned = true;
-    await sleep(60_000);
+    await sleep(30_000);
   }
   // Если раньше боту был задан адрес (webhook), Telegram не отдаст сообщения по запросу — снимаем его
   await telegramApi("deleteWebhook", { drop_pending_updates: false });

@@ -18,9 +18,13 @@ export function mailMode(): MailMode {
 }
 
 let transporter: Transporter | null = null;
+let transporterKey = "";
 
 function getTransporter(): Transporter {
-  if (!transporter) {
+  // Если настройки почты поменяли, создаём подключение заново
+  const key = [process.env.SMTP_HOST, process.env.SMTP_PORT, process.env.SMTP_USER, process.env.SMTP_PASSWORD].join("|");
+  if (!transporter || key !== transporterKey) {
+    transporterKey = key;
     const port = Number(process.env.SMTP_PORT || 465);
     transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
