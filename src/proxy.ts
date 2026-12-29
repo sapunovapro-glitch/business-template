@@ -6,7 +6,8 @@ import { getSessionCookie } from "better-auth/cookies";
 
 // /request — публичная форма «Оставить заявку» (урок 7), /catalog — каталог курсов (урок 9),
 // /privacy и /offer — политика и оферта (урок 10)
-const PUBLIC_PATHS = ["/login", "/register", "/request", "/catalog", "/privacy", "/offer"];
+// /unsubscribe — отписка от рассылки по ссылке из письма (модуль автоматизации, урок 2)
+const PUBLIC_PATHS = ["/login", "/register", "/request", "/catalog", "/privacy", "/offer", "/unsubscribe"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

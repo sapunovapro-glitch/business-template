@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { changePassword, updateProfile } from "./actions";
+import { changePassword, createTelegramLink, unlinkTelegram, updateProfile } from "./actions";
 
 export function ProfileForm({ name }: { name: string }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -71,5 +71,58 @@ export function PasswordForm() {
         Сменить пароль
       </Button>
     </form>
+  );
+}
+
+// Модуль автоматизации, урок 2: подключение Telegram к боту школы
+export function TelegramConnect({ linked }: { linked: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function connect() {
+    startTransition(async () => {
+      const result = await createTelegramLink();
+      if (result.ok && result.data) setUrl(result.data.url);
+      else if (!result.ok) toast.error(result.error);
+    });
+  }
+
+  function disconnect() {
+    startTransition(async () => {
+      const result = await unlinkTelegram();
+      if (result.ok) toast.success(result.message);
+      else toast.error(result.error);
+    });
+  }
+
+  if (linked) {
+    return (
+      <div className="grid gap-3">
+        <p className="text-sm">Telegram подключён. Уведомления приходят в бот школы.</p>
+        <Button type="button" variant="outline" disabled={pending} onClick={disconnect} className="justify-self-start">
+          {pending && <Loader2 className="animate-spin" />}
+          Отключить
+        </Button>
+      </div>
+    );
+  }
+
+  if (url) {
+    return (
+      <div className="grid gap-3">
+        <p className="text-sm">Откройте ссылку и нажмите в Telegram «Запустить». Ссылка работает 15 минут и только один раз.</p>
+        <Button render={<a href={url} target="_blank" rel="noreferrer" />} className="justify-self-start">
+          Открыть бота в Telegram
+        </Button>
+        <p className="text-xs text-muted-foreground">После этого обновите страницу — здесь появится «Telegram подключён».</p>
+      </div>
+    );
+  }
+
+  return (
+    <Button type="button" disabled={pending} onClick={connect} className="justify-self-start">
+      {pending && <Loader2 className="animate-spin" />}
+      Подключить Telegram
+    </Button>
   );
 }

@@ -140,6 +140,17 @@ async function main() {
   for (const lead of leads) {
     await db.lead.upsert({ where: { id: lead.id }, update: {}, create: lead });
   }
+  // Модуль автоматизации, урок 2: у тестовых заявок есть почта — чтобы было кому сделать рассылку.
+  // Адреса на example.com — учебные, настоящим людям письма не уйдут. Почту, которую уже вписали руками, не трогаем.
+  const leadEmails: Record<string, string> = {
+    "demo-lead-1": "irina@example.com",
+    "demo-lead-2": "petr@example.com",
+    "demo-lead-3": "elena@example.com",
+    "demo-lead-4": "dmitry@example.com",
+  };
+  for (const [id, email] of Object.entries(leadEmails)) {
+    await db.lead.updateMany({ where: { id, email: "" }, data: { email } });
+  }
 
   console.log(`Тестовые данные готовы. Пароль тестовых пользователей: ${DEMO_PASSWORD}`);
 }

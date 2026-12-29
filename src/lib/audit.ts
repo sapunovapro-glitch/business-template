@@ -43,6 +43,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "lead.commented": "Комментарий к заявке",
   "lead.updated": "Изменена заявка",
   "lead.imported": "Загрузка заявок из Excel",
+  "telegram.linked": "Подключён Telegram",
+  "telegram.unlinked": "Отключён Telegram",
+  "mailing.sent": "Отправлена рассылка",
+  "mailing.unsubscribed": "Отписка от рассылки",
 };
 
 export function auditActionLabel(action: string): string {

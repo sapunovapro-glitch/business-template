@@ -68,9 +68,15 @@ export function launchChecks({ env, operator, demoUsers, demoCourses, publishedC
     },
     {
       id: "telegram",
-      title: "Уведомления о заявках и записях приходят в Telegram",
-      status: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID ? "ok" : "warn",
-      hint: "Необязательно, но удобно: TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID в .env.",
+      title: "Уведомления о заявках, записях и оплатах приходят в Telegram",
+      status: env.TELEGRAM_BOT_TOKEN ? "ok" : "warn",
+      hint: "Необязательно, но удобно: TELEGRAM_BOT_TOKEN в .env, затем каждый сотрудник нажимает «Подключить Telegram» в профиле.",
+    },
+    {
+      id: "mail",
+      title: "Подключена почта для рассылок",
+      status: env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD ? "ok" : "warn",
+      hint: "Необязательно, если рассылки не нужны: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD и MAIL_FROM в .env (модуль автоматизации, урок 2).",
     },
   ];
   return checks;

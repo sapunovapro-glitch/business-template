@@ -7,6 +7,8 @@ import { leadScope } from "@/lib/lead-access";
 import { LEAD_SOURCES, LEAD_STATUSES, leadStatusLabel, normalizePhone, parseCsv, rowsToLeads } from "@/lib/leads";
 import { can } from "@/lib/roles";
 import { checkPermission, getRequestIp } from "@/lib/session";
+import { siteUrl } from "@/lib/payments";
+import { notifyTelegram } from "@/lib/telegram";
 import { unexpectedError, validationFailed, type ActionResult } from "@/lib/action-result";
 
 // Действия с заявками (урок 7). Куратор работает только со своими заявками,
@@ -128,6 +130,10 @@ export async function assignLead(input: unknown): Promise<ActionResult> {
     });
     revalidatePath(`/leads/${lead.id}`);
     revalidatePath("/leads");
+    // Модуль автоматизации, урок 2: куратору приходит его новая заявка в бот школы
+    if (assignee && assignee.id !== access.user.id) {
+      await notifyTelegram(`Вам назначена заявка: ${lead.name}\nОткрыть: ${siteUrl(`/leads/${lead.id}`)}`, { onlyUserIds: [assignee.id] });
+    }
     return { ok: true, message: assignee ? `Ответственный: ${assignee.name}` : "Ответственный снят" };
   } catch (error) {
     return unexpectedError("leads.assign", error);

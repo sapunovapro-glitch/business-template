@@ -12,6 +12,9 @@ const readyEnv = {
   TBANK_PASSWORD: "secret",
   TELEGRAM_BOT_TOKEN: "t",
   TELEGRAM_CHAT_ID: "1",
+  SMTP_HOST: "smtp.yandex.ru",
+  SMTP_USER: "school@yandex.ru",
+  SMTP_PASSWORD: "app-password",
 };
 
 describe("проверка перед запуском", () => {
@@ -44,5 +47,17 @@ describe("проверка перед запуском", () => {
     });
     expect(checks.find((c) => c.id === "payments")?.status).toBe("warn");
     expect(launchSummary(checks)).toBe("warn");
+  });
+
+  it("бот школы работает без TELEGRAM_CHAT_ID, без почты — предупреждение (модуль автоматизации)", () => {
+    const checks = launchChecks({
+      env: { ...readyEnv, TELEGRAM_CHAT_ID: "", SMTP_HOST: "" },
+      operator: readyOperator,
+      demoUsers: 0,
+      demoCourses: 0,
+      publishedCourses: 1,
+    });
+    expect(checks.find((c) => c.id === "telegram")?.status).toBe("ok");
+    expect(checks.find((c) => c.id === "mail")?.status).toBe("warn");
   });
 });

@@ -35,6 +35,11 @@ model User {
   lessonProgress LessonProgress[]
   assignedLeads  Lead[]          @relation("LeadAssignee")
   leadComments   LeadComment[]
+  // Бот школы (модуль автоматизации, урок 2): чат Telegram сотрудника. Пусто — Telegram не подключён
+  telegramChatId   String?   @unique
+  telegramLinkedAt DateTime?
+  telegramCodes    TelegramLinkCode[]
+  mailings         Mailing[]
 
   @@index([role])
   @@map("user")
@@ -367,4 +372,64 @@ model Direction {
   courses Course[]
 
   @@map("direction")
+}
+
+// ─── Бот школы и рассылки (модуль автоматизации, урок 2) ────────────────
+
+// Одноразовый код, по которому сотрудник подключает Telegram: ссылка t.me/<бот>?start=<код>.
+// Живёт 15 минут и срабатывает один раз
+model TelegramLinkCode {
+  code      String    @id
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("telegram_link_code")
+}
+
+// На каком шаге разговора с ботом сейчас человек (например, «пишет текст рассылки»)
+model TelegramChatState {
+  chatId    String   @id
+  step      String
+  data      Json     @default("{}")
+  updatedAt DateTime @updatedAt
+
+  @@map("telegram_chat_state")
+}
+
+// Рассылка: кому, что, сколько дошло
+model Mailing {
+  id         String    @id @default(cuid())
+  authorId   String?
+  author     User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  // Группа получателей: all_students, course_students, leads_unpaid, bookings_tomorrow
+  groupKey   String
+  // Подпись группы на момент рассылки: «Ученики курса «SMM с нуля»»
+  groupLabel String
+  courseId   String?
+  subject    String
+  body       String
+  // draft — черновик ждёт кнопку «Отправить», sending — отправляется, done — отправлена, canceled — отменена
+  status     String    @default("draft")
+  total      Int       @default(0)
+  sent       Int       @default(0)
+  failed     Int       @default(0)
+  // Отправлена учебной почтой (письма видны только в журнале сервиса, настоящим людям не ушли)
+  demo       Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@index([createdAt])
+  @@map("mailing")
+}
+
+// Кто отписался от рассылок. Письма на эти адреса больше не уходят
+model EmailUnsubscribe {
+  email     String   @id
+  createdAt DateTime @default(now())
+
+  @@map("email_unsubscribe")
 }

@@ -48,6 +48,9 @@ export const PERMISSIONS = {
   "revenue.view": ["admin"],
   // Запуск (урок 10): проверка готовности к работе с клиентами
   "launch.view": ["admin"],
+  // Бот школы (модуль автоматизации, урок 2): Telegram подключают сотрудники, рассылки делает эксперт
+  "telegram.connect": ["admin", "manager"],
+  "mailings.manage": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

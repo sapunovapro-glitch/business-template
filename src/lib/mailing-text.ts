@@ -1,0 +1,66 @@
+// Рассылки (модуль автоматизации, урок 2): тексты писем и разбор того, что эксперт написал боту.
+// Только вычисления, без базы — поэтому их легко проверить тестами.
+
+export const MAILING_GROUPS = {
+  all_students: "Все ученики",
+  course_students: "Ученики курса",
+  leads_unpaid: "Оставили заявку и не оплатили",
+  bookings_tomorrow: "Записаны на консультацию завтра",
+} as const;
+
+export type MailingGroupKey = keyof typeof MAILING_GROUPS;
+
+export function isMailingGroup(value: unknown): value is MailingGroupKey {
+  return typeof value === "string" && value in MAILING_GROUPS;
+}
+
+export const MAILING_STATUS_LABELS: Record<string, string> = {
+  draft: "Черновик",
+  sending: "Отправляется",
+  done: "Отправлена",
+  canceled: "Отменена",
+};
+
+export const MAX_SUBJECT = 120;
+export const MAX_BODY = 4000;
+
+/** Первая строка сообщения — тема письма, остальное — текст. Одна строка — она же и тема, и текст. */
+export function splitMailingText(raw: string): { subject: string; body: string } | null {
+  const text = raw.replace(/\r\n/g, "\n").trim();
+  if (!text) return null;
+  const [first, ...rest] = text.split("\n");
+  const subject = first.trim().slice(0, MAX_SUBJECT);
+  const body = (rest.join("\n").trim() || first.trim()).slice(0, MAX_BODY);
+  if (!subject || !body) return null;
+  return { subject, body };
+}
+
+/** Письмо одному получателю: обращение по имени, текст, ссылка «Отписаться». */
+export function composeMailingLetter(options: { name: string; body: string; unsubscribeUrl: string; schoolName: string }): string {
+  const name = options.name.trim().split(/\s+/)[0];
+  const greeting = name ? `Здравствуйте, ${name}!` : "Здравствуйте!";
+  return [
+    greeting,
+    "",
+    options.body,
+    "",
+    `— ${options.schoolName}`,
+    "",
+    `Не хотите получать такие письма? Отписаться: ${options.unsubscribeUrl}`,
+  ].join("\n");
+}
+
+export type Recipient = { email: string; name: string };
+
+/** Один адрес — одно письмо: убираем дубли (регистр не важен) и тех, кто отписался. */
+export function uniqueRecipients(list: Recipient[], unsubscribed: Set<string>): Recipient[] {
+  const seen = new Set<string>();
+  const result: Recipient[] = [];
+  for (const r of list) {
+    const email = r.email.trim().toLowerCase();
+    if (!email.includes("@") || seen.has(email) || unsubscribed.has(email)) continue;
+    seen.add(email);
+    result.push({ email, name: r.name });
+  }
+  return result;
+}

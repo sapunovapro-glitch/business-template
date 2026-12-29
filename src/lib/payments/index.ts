@@ -1,6 +1,8 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { logAction } from "@/lib/audit";
+import { formatMoney } from "@/lib/format";
+import { notifyTelegram } from "@/lib/telegram";
 import { demoProvider } from "./demo";
 import { linkProvider } from "./link";
 import { tbankProvider } from "./tbank";
@@ -78,6 +80,9 @@ export async function processNotification(
       entityId: order.id,
       details: { title: order.title, amount: order.amount.toString(), provider: provider.name },
     });
+    // Модуль автоматизации, урок 2: эксперт сразу узнаёт об оплате в боте школы
+    const payer = await db.user.findUnique({ where: { id: order.userId }, select: { name: true } });
+    await notifyTelegram(`Новая оплата: ${formatMoney(order.amount.toNumber())}\n${order.title}\n${payer?.name ?? ""}`.trim());
     return "ok";
   }
 

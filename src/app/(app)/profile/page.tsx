@@ -4,16 +4,17 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { roleLabel } from "@/lib/roles";
+import { can, roleLabel } from "@/lib/roles";
 import { requireUser } from "@/lib/session";
-import { PasswordForm, ProfileForm } from "./profile-forms";
+import { botToken } from "@/lib/telegram";
+import { PasswordForm, ProfileForm, TelegramConnect } from "./profile-forms";
 
 export const metadata: Metadata = { title: "Профиль" };
 
 export default async function ProfilePage() {
   const user = await requireUser();
   const [details, filesCount] = await Promise.all([
-    db.user.findUnique({ where: { id: user.id }, select: { createdAt: true } }),
+    db.user.findUnique({ where: { id: user.id }, select: { createdAt: true, telegramChatId: true } }),
     db.fileUpload.count({ where: { ownerId: user.id } }),
   ]);
 
@@ -50,6 +51,21 @@ export default async function ProfilePage() {
             <ProfileForm name={user.name} />
           </CardContent>
         </Card>
+        {can(user.role, "telegram.connect") && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Telegram</CardTitle>
+              <CardDescription>Уведомления о заявках, записях и оплатах — в бот школы</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {botToken() ? (
+                <TelegramConnect linked={Boolean(details?.telegramChatId)} />
+              ) : (
+                <p className="text-sm text-muted-foreground">Бот школы ещё не подключён. Эксперт добавляет токен бота в настройки сервиса (TELEGRAM_BOT_TOKEN).</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle>Пароль</CardTitle>

@@ -5,6 +5,7 @@ import { logAction } from "@/lib/audit";
 import { normalizePhone } from "@/lib/leads";
 import { getRequestIp } from "@/lib/session";
 import { notifyTelegram } from "@/lib/telegram";
+import { siteUrl } from "@/lib/payments";
 import { unexpectedError, validationFailed, type ActionResult } from "@/lib/action-result";
 
 // Публичная форма «Оставить заявку» (урок 7). Вход не нужен — поэтому особые меры:
@@ -63,7 +64,9 @@ export async function submitRequest(input: unknown): Promise<ActionResult> {
       },
     });
     await logAction({ action: "lead.created", entity: "lead", entityId: lead.id, details: { to: "с сайта" }, ipAddress: ip });
-    await notifyTelegram(`Новая заявка с сайта: ${lead.name}${course ? `, курс «${course.title}»` : ""}`);
+    await notifyTelegram(
+      `Новая заявка с сайта: ${lead.name}${course ? `, курс «${course.title}»` : ""}\nОткрыть: ${siteUrl(`/leads/${lead.id}`)}`,
+    );
     return { ok: true, message: "Спасибо! Мы свяжемся с вами в ближайшее время." };
   } catch (error) {
     return unexpectedError("request.submit", error);

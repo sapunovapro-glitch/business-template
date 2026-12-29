@@ -1,11 +1,13 @@
 "use server";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { logAction } from "@/lib/audit";
-import { getCurrentUser, getRequestIp } from "@/lib/session";
+import { checkPermission, getCurrentUser, getRequestIp } from "@/lib/session";
+import { botToken, botUsername } from "@/lib/telegram";
 import { unexpectedError, validationFailed, type ActionResult } from "@/lib/action-result";
 
 const profileSchema = z.object({
@@ -66,4 +68,37 @@ export async function changePassword(input: unknown): Promise<ActionResult> {
     ipAddress: await getRequestIp(),
   });
   return { ok: true, message: "Пароль изменён" };
+}
+
+// ─── Telegram (модуль автоматизации, урок 2) ────────────────────────────
+
+/** Одноразовая ссылка на бота школы: открыл в Telegram, нажал «Запустить» — и Telegram подключён. */
+export async function createTelegramLink(): Promise<ActionResult<{ url: string }>> {
+  const access = await checkPermission("telegram.connect");
+  if (!access.ok) return { ok: false, error: access.error };
+  const user = access.user;
+  if (!botToken()) return { ok: false, error: "Бот школы ещё не подключён: нет TELEGRAM_BOT_TOKEN в настройках" };
+
+  try {
+    const username = await botUsername();
+    if (!username) return { ok: false, error: "Telegram не узнал бота. Проверьте токен в TELEGRAM_BOT_TOKEN" };
+    const code = randomBytes(18).toString("base64url");
+    await db.telegramLinkCode.create({ data: { code, userId: user.id, expiresAt: new Date(Date.now() + 15 * 60_000) } });
+    return { ok: true, message: "Ссылка готова", data: { url: `https://t.me/${username}?start=${code}` } };
+  } catch (error) {
+    return unexpectedError("profile.telegram_link", error);
+  }
+}
+
+export async function unlinkTelegram(): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Нужно войти в систему" };
+  try {
+    await db.user.update({ where: { id: user.id }, data: { telegramChatId: null, telegramLinkedAt: null } });
+    await logAction({ userId: user.id, action: "telegram.unlinked", entity: "user", entityId: user.id });
+    revalidatePath("/profile");
+    return { ok: true, message: "Telegram отключён — уведомления больше не придут" };
+  } catch (error) {
+    return unexpectedError("profile.telegram_unlink", error);
+  }
 }
