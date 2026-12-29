@@ -57,7 +57,7 @@ export async function recipientsFor(choice: GroupChoice): Promise<Recipient[]> {
     rawRecipients(choice),
     db.emailUnsubscribe.findMany({ select: { email: true } }),
   ]);
-  return uniqueRecipients(list, new Set(unsubscribed.map((u) => u.email)));
+  return uniqueRecipients(list, new Set(unsubscribed.map((u) => u.email)), mailMode() === "smtp");
 }
 
 export async function groupLabel(choice: GroupChoice): Promise<string> {

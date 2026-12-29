@@ -52,13 +52,22 @@ export function composeMailingLetter(options: { name: string; body: string; unsu
 
 export type Recipient = { email: string; name: string };
 
-/** Один адрес — одно письмо: убираем дубли (регистр не важен) и тех, кто отписался. */
-export function uniqueRecipients(list: Recipient[], unsubscribed: Set<string>): Recipient[] {
+/** Учебные адреса тестовых данных (anna@example.com, …@test.local): настоящей почтой на них не пишем. */
+export function isTestAddress(email: string): boolean {
+  return /@(example\.(com|org|net)|[^@]*\.(local|test|example))$/i.test(email.trim());
+}
+
+/**
+ * Один адрес — одно письмо: убираем дубли (регистр не важен) и тех, кто отписался.
+ * skipTestAddresses — когда подключена настоящая почта, учебные адреса пропускаем, чтобы не получать «письмо не доставлено».
+ */
+export function uniqueRecipients(list: Recipient[], unsubscribed: Set<string>, skipTestAddresses = false): Recipient[] {
   const seen = new Set<string>();
   const result: Recipient[] = [];
   for (const r of list) {
     const email = r.email.trim().toLowerCase();
     if (!email.includes("@") || seen.has(email) || unsubscribed.has(email)) continue;
+    if (skipTestAddresses && isTestAddress(email)) continue;
     seen.add(email);
     result.push({ email, name: r.name });
   }

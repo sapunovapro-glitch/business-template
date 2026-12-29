@@ -34,6 +34,16 @@ describe("получатели", () => {
     ];
     expect(uniqueRecipients(list, new Set(["oleg@mail.ru"]))).toEqual([{ email: "anna@mail.ru", name: "Анна" }]);
   });
+
+  it("с настоящей почтой учебные адреса из тестовых данных пропускаются", () => {
+    const list = [
+      { email: "irina@example.com", name: "Ирина" },
+      { email: "client-1@test.local", name: "Тест" },
+      { email: "me@yandex.ru", name: "Я" },
+    ];
+    expect(uniqueRecipients(list, new Set(), true).map((r) => r.email)).toEqual(["me@yandex.ru"]);
+    expect(uniqueRecipients(list, new Set(), false)).toHaveLength(3);
+  });
 });
 
 describe("ссылка «Отписаться»", () => {
