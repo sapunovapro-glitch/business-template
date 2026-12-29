@@ -61,6 +61,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "support.answered": "Куратор ответил ученику",
   "report.sent": "Сводка отправлена в Telegram",
   "report.settings_changed": "Изменены настройки сводки",
+  "competitor.added": "Добавлен конкурент",
+  "competitor.deleted": "Удалён конкурент",
+  "market.report": "Отчёт о конкурентах и аудитории",
 };
 
 export function auditActionLabel(action: string): string {

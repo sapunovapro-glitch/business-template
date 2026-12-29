@@ -16,6 +16,7 @@ import {
   type ReportKind,
 } from "@/lib/report-text";
 import { botToken, sendTelegramMessage } from "@/lib/telegram";
+import { runMarketReport } from "@/lib/market";
 
 // Утренняя сводка руководителю (модуль автоматизации, урок 6).
 // Каждое утро в бот школы — цифры за вчера, по понедельникам — отчёт за неделю.
@@ -169,6 +170,19 @@ export async function runDueReports(now = new Date()): Promise<void> {
   const sentAlready = (kind: ReportKind) => done.some((r) => r.kind === kind && r.periodKey === reportPeriod(kind, now).periodKey);
   if (!sentAlready("daily")) await sendReport("daily", { now, scheduled: true });
   if (settings.weekly && weekday(now) === 1 && !sentAlready("weekly")) await sendReport("weekly", { now, scheduled: true });
+  // Урок 7: по понедельникам — ещё и отчёт о конкурентах и аудитории (если конкуренты добавлены)
+  if (settings.weekly && weekday(now) === 1) await runWeeklyMarketReport(dateKey(now));
+}
+
+async function runWeeklyMarketReport(today: string): Promise<void> {
+  if ((await db.competitor.count()) === 0) return;
+  const created = await db.reportRun
+    .create({ data: { kind: "market", periodKey: today } })
+    .then(() => true)
+    .catch(() => false);
+  if (!created) return;
+  const { sent } = await runMarketReport();
+  await db.reportRun.update({ where: { kind_periodKey: { kind: "market", periodKey: today } }, data: { sentTo: sent } });
 }
 
 const globalForReports = globalThis as unknown as { reportsStarted?: boolean };

@@ -583,3 +583,45 @@ model ReportRun {
   @@unique([kind, periodKey])
   @@map("report_run")
 }
+
+// ─── Модуль автоматизации, урок 7: конкуренты и аудитория ───────────────
+
+// Страница конкурента с курсами и ценами. Добавляет эксперт в разделе «Конкуренты»
+model Competitor {
+  id        String               @id @default(cuid())
+  name      String
+  url       String               @unique
+  createdAt DateTime             @default(now())
+
+  snapshots CompetitorSnapshot[]
+
+  @@map("competitor")
+}
+
+// Что нашли на странице конкурента в один день. Старые снимки храним — видно, как менялись цены
+model CompetitorSnapshot {
+  id           String     @id @default(cuid())
+  competitorId String
+  competitor   Competitor @relation(fields: [competitorId], references: [id], onDelete: Cascade)
+  // ok — собрали; blocked — сайт запретил роботам (robots.txt); error — страница не открылась
+  status       String
+  error        String?
+  // Список предложений: курс, цена, формат, длительность, что входит, обратная связь
+  offers       Json       @default("[]")
+  fetchedAt    DateTime   @default(now())
+
+  @@index([competitorId, fetchedAt])
+  @@map("competitor_snapshot")
+}
+
+// Отчёт: о чём спрашивает аудитория, выводы и идеи
+model MarketReport {
+  id          String   @id @default(cuid())
+  // Частые темы вопросов: [{ topic, count }]
+  topics      Json     @default("[]")
+  conclusions String[]
+  ideas       String[]
+  createdAt   DateTime @default(now())
+
+  @@map("market_report")
+}

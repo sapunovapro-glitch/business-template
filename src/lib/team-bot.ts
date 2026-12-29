@@ -13,6 +13,7 @@ import { mailMode, sendMail } from "@/lib/mail";
 import { expertReply, returnToAi } from "@/lib/sales-bot";
 import { answerQuestion } from "@/lib/support";
 import { sendReport } from "@/lib/reports";
+import { runMarketReport } from "@/lib/market";
 
 // Бот школы — служебный бот для команды (модуль автоматизации, урок 2).
 // Отвечает только эксперту и кураторам, которые подключили Telegram в профиле сервиса.
@@ -62,6 +63,8 @@ function menu(role: string): { text: string; buttons?: InlineButton[][] } {
           { text: "Сводка сейчас", callback_data: "report:daily" },
           { text: "Отчёт за неделю", callback_data: "report:weekly" },
         ],
+        // Урок 7
+        [{ text: "Отчёт о конкурентах", callback_data: "report:market" }],
       ],
     };
   }
@@ -357,6 +360,16 @@ async function onSupportReplyText(chatId: string, user: { id: string; role: stri
 }
 
 async function onCallback(chatId: string, data: string, user: { id: string; role: string }) {
+  if (data === "report:market") {
+    if (!can(user.role, "competitors.manage")) return;
+    if ((await db.competitor.count()) === 0) {
+      await sendTelegramMessage(chatId, "Конкуренты ещё не добавлены: откройте в сервисе раздел «Конкуренты».");
+      return;
+    }
+    await sendTelegramMessage(chatId, "Открываю страницы конкурентов и смотрю вопросы аудитории — это займёт до минуты…");
+    await runMarketReport({ onlyChatId: chatId, actorId: user.id });
+    return;
+  }
   if (data === "report:daily" || data === "report:weekly") {
     if (!can(user.role, "reports.manage")) return;
     await sendTelegramMessage(chatId, "Считаю цифры…");

@@ -7,7 +7,7 @@ import type { Permission } from "@/lib/roles";
 export type NavItem = {
   title: string;
   href: string;
-  icon: "dashboard" | "users" | "students" | "courses" | "payments" | "purchases" | "booking" | "bookings" | "schedule" | "learn" | "leads" | "files" | "audit" | "launch" | "mailings" | "knowledge" | "chats" | "questions" | "reports" | "profile";
+  icon: "dashboard" | "users" | "students" | "courses" | "payments" | "purchases" | "booking" | "bookings" | "schedule" | "learn" | "leads" | "files" | "audit" | "launch" | "mailings" | "knowledge" | "chats" | "questions" | "reports" | "competitors" | "profile";
   permission?: Permission;
 };
 
@@ -24,6 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
   { title: "Рассылки", href: "/mailings", icon: "mailings", permission: "mailings.manage" },
   { title: "База знаний", href: "/knowledge", icon: "knowledge", permission: "knowledge.manage" },
   { title: "Сводки", href: "/reports", icon: "reports", permission: "reports.manage" },
+  { title: "Конкуренты", href: "/competitors", icon: "competitors", permission: "competitors.manage" },
   { title: "Мой кабинет", href: "/learn", icon: "learn", permission: "learn.view" },
   { title: "Записаться", href: "/booking", icon: "booking", permission: "booking.create" },
   { title: "Купить курс", href: "/purchases", icon: "purchases", permission: "purchases.view" },
