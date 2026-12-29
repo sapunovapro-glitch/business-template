@@ -4,7 +4,7 @@ import { APP_NAME } from "@/lib/config";
 import { formatMoney } from "@/lib/format";
 import { leadStatusLabel } from "@/lib/leads";
 import { groupLabel, recipientsFor, type GroupChoice } from "@/lib/mailing";
-import { MAILING_GROUPS, MAX_BODY, MAX_SUBJECT, isMailingGroup } from "@/lib/mailing-text";
+import { MAILING_GROUPS, MAX_BODY, MAX_SUBJECT, isMailingGroup, unknownCourse } from "@/lib/mailing-text";
 import { knowledgeText, styleText } from "@/lib/knowledge";
 import { runAgent, type AiTool } from "@/lib/ai";
 import { maskContacts } from "@/lib/ai/mask";
@@ -59,9 +59,14 @@ function groupTools(): AiTool[] {
 
 const lower = (s: string) => s.toLowerCase();
 
-async function demoMailing(request: string): Promise<MailingDraft> {
+async function demoMailing(request: string): Promise<MailingDraft | string> {
   const text = lower(request);
   const courses = await db.course.findMany({ select: { id: true, title: true } });
+  const missing = unknownCourse(request, courses.map((c) => c.title));
+  if (missing) {
+    const list = courses.slice(0, 10).map((c) => `• ${c.title}`).join("\n");
+    return `В каталоге нет курса «${missing}», поэтому рассылку не делаю. Есть такие курсы:\n${list}`;
+  }
   const course = courses.find((c) => text.includes(lower(c.title)));
   let choice: GroupChoice = { key: "all_students" };
   if (/не оплат|заявк|не купил/.test(text)) choice = { key: "leads_unpaid" };
@@ -98,6 +103,7 @@ export async function draftMailingFromRequest(
       `Ты помощник эксперта онлайн-школы «${APP_NAME}». Эксперт просит сделать рассылку.`,
       "1) Пойми, кому писать: вызови list_groups (и list_courses, если речь о конкретном курсе).",
       "2) Если нужны факты о курсах, ценах или правилах — вызови school_info. Не выдумывай даты, цены и обещания, которых нет в запросе или в school_info.",
+      "Если эксперт называет курс, которого нет в list_courses, не делай рассылку: ответь текстом, что такого курса в каталоге нет, и перечисли, какие есть.",
       "3) Напиши письмо и вызови propose_mailing.",
       "Письмо: тема до 80 символов, текст 2–6 коротких абзацев. Не начинай с приветствия и не подписывайся — приветствие по имени и подпись добавятся сами.",
       `Стиль школы: ${style}`,
@@ -143,13 +149,17 @@ export async function draftMailingFromRequest(
       },
     ],
     demo: async () => {
-      draft = await demoMailing(request);
+      const made = await demoMailing(request);
+      if (typeof made === "string") return { ok: true, text: made, toolCalls: [], usage: { input: 0, output: 0 } };
+      draft = made;
       return { ok: true, text: "", toolCalls: [{ name: "propose_mailing", input: {} }], usage: { input: 0, output: 0 } };
     },
   });
 
   if (!result.ok) return { ok: false, error: result.error };
   const ready = draft as MailingDraft | null;
+  // ИИ не стал делать рассылку и объяснил почему (например, такого курса нет) — показываем его ответ
+  if (!ready && result.text.trim()) return { ok: false, error: result.text.trim().slice(0, 1500) };
   if (!ready || !ready.subject || !ready.body) return { ok: false, error: "Не получилось составить рассылку. Попробуйте сказать по-другому: кому и о чём написать." };
   return { ok: true, draft: ready, label: await groupLabel(ready.choice) };
 }
