@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { logAction } from "@/lib/audit";
 import { can } from "@/lib/roles";
+import { sendPaymentReminders } from "@/lib/sales-reminders";
 import { checkPermission } from "@/lib/session";
 import { unexpectedError, validationFailed, type ActionResult } from "@/lib/action-result";
 
@@ -28,5 +29,20 @@ export async function setChatMode(input: unknown): Promise<ActionResult> {
     return { ok: true, message: parsed.data.mode === "ai" ? "Теперь отвечает ИИ" : "ИИ замолчал — отвечаете вы через бот школы" };
   } catch (error) {
     return unexpectedError("chats.mode", error);
+  }
+}
+
+/** Урок 4: напомнить об оплате сейчас, не дожидаясь суток. Только эксперт; каждому — один раз. */
+export async function remindNow(): Promise<ActionResult> {
+  const access = await checkPermission("chats.view");
+  if (!access.ok) return access;
+  if (!can(access.user.role, "leads.view_all")) return { ok: false, error: "Напоминания отправляет эксперт" };
+  try {
+    const sent = await sendPaymentReminders(new Date(), true);
+    await logAction({ userId: access.user.id, action: "bot.reminders_sent", entity: "bot_contact", details: { sent } });
+    revalidatePath("/chats");
+    return { ok: true, message: sent ? `Напоминаний отправлено: ${sent}` : "Напоминать некому: все, кто получил ссылку, уже оплатили или получили напоминание" };
+  } catch (error) {
+    return unexpectedError("chats.remind", error);
   }
 }

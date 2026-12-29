@@ -16,9 +16,13 @@ function localHour(date: Date): number {
   return Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: SCHOOL_TIME_ZONE }).format(date));
 }
 
-export async function sendPaymentReminders(now = new Date()): Promise<number> {
-  const hours = Number(process.env.SALES_REMINDER_HOURS ?? 24);
-  if (!salesBotToken() || !(hours > 0)) return 0;
+/**
+ * now — который сейчас час; force — «Напомнить сейчас» из раздела «Диалоги»:
+ * не ждём суток и дня, но каждому напоминаем всё равно только один раз.
+ */
+export async function sendPaymentReminders(now = new Date(), force = false): Promise<number> {
+  const hours = force ? 0 : Number(process.env.SALES_REMINDER_HOURS ?? 24);
+  if (!salesBotToken() || (!force && !(hours > 0))) return 0;
   const candidates = await db.botContact.findMany({
     where: {
       bot: "sales",
@@ -26,14 +30,14 @@ export async function sendPaymentReminders(now = new Date()): Promise<number> {
       mode: "ai",
       consentAt: { not: null },
       remindedAt: null,
-      paymentLinkAt: { lte: new Date(now.getTime() - hours * 3_600_000) },
+      paymentLinkAt: { not: null, lte: new Date(now.getTime() - hours * 3_600_000) },
     },
     include: { lead: { select: { status: true } } },
     take: 50,
   });
   let sent = 0;
   for (const contact of candidates) {
-    if (!reminderDue(contact, now, hours, localHour(now))) continue;
+    if (!force && !reminderDue(contact, now, hours, localHour(now))) continue;
     // Отмечаем заранее: даже если Telegram не ответит, второй раз не напомним
     await db.botContact.update({ where: { id: contact.id }, data: { remindedAt: now } });
     if (contact.lead?.status === "paid") continue;

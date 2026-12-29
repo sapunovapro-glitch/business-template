@@ -53,6 +53,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "knowledge.deleted": "Удалено из базы знаний",
   "bot.expert_replied": "Эксперт ответил клиенту в боте",
   "bot.data_deleted": "Человек удалил свои данные из бота",
+  "bot.reminders_sent": "Напоминания об оплате отправлены вручную",
   "bot.mode_changed": "Кто отвечает в боте: ИИ или эксперт",
 };
 

@@ -17,6 +17,10 @@ test("эксперт видит переписку бота продаж и пе
   await expect(page.getByRole("button", { name: "Вернуть ИИ" })).toBeVisible();
   await page.getByRole("button", { name: "Вернуть ИИ" }).click();
   await expect(page.getByRole("button", { name: "Отвечу сам" })).toBeVisible();
+
+  // Напоминание вручную: каждому только один раз
+  await page.getByRole("button", { name: "Напомнить об оплате сейчас" }).click();
+  await expect(page.getByText(/Напоминаний отправлено|Напоминать некому/)).toBeVisible();
 });
 
 test("куратор не видит чужие переписки, ученик не открывает раздел", async ({ page }) => {
@@ -31,6 +35,7 @@ test("куратор не видит чужие переписки, ученик
   await login(page, CURATOR.email, CURATOR.password);
   await page.goto("/chats");
   await expect(page.getByRole("link", { name: /Ольга/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Напомнить об оплате сейчас" })).toHaveCount(0);
   await page.goto(url);
   await expect(page.getByText("Страница не найдена")).toBeVisible();
   await logout(page);

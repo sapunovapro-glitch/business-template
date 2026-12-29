@@ -14,7 +14,7 @@ import { requirePermission } from "@/lib/session";
 import { getParam, getTableParams } from "@/lib/table-params";
 import { salesBotToken } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
-import { ModeButton } from "./mode-button";
+import { ModeButton, RemindButton } from "./mode-button";
 
 // Диалоги бота продаж (модуль автоматизации, урок 4).
 // Эксперт видит все переписки, куратор — только клиентов своих заявок.
@@ -65,6 +65,7 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
     <>
       <PageHeader
         title="Диалоги"
+        actions={can(user.role, "leads.view_all") ? <RemindButton /> : undefined}
         description={
           salesBotToken()
             ? "Переписка бота продаж с клиентами. Ответить клиенту — кнопка «Ответить клиенту» в боте школы."

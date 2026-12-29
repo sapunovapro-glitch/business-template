@@ -1,9 +1,9 @@
 "use client";
 import { useTransition } from "react";
-import { Bot, Loader2, UserRound } from "lucide-react";
+import { Bell, Bot, Loader2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { setChatMode } from "./actions";
+import { remindNow, setChatMode } from "./actions";
 
 export function ModeButton({ id, mode }: { id: string; mode: string }) {
   const [pending, startTransition] = useTransition();
@@ -23,6 +23,26 @@ export function ModeButton({ id, mode }: { id: string; mode: string }) {
     >
       {pending ? <Loader2 className="animate-spin" /> : next === "ai" ? <Bot /> : <UserRound />}
       {next === "ai" ? "Вернуть ИИ" : "Отвечу сам"}
+    </Button>
+  );
+}
+
+export function RemindButton() {
+  const [pending, startTransition] = useTransition();
+  return (
+    <Button
+      variant="outline"
+      disabled={pending}
+      onClick={() =>
+        startTransition(async () => {
+          const result = await remindNow();
+          if (result.ok) toast.success(result.message);
+          else toast.error(result.error);
+        })
+      }
+    >
+      {pending ? <Loader2 className="animate-spin" /> : <Bell />}
+      Напомнить об оплате сейчас
     </Button>
   );
 }
