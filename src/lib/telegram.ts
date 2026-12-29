@@ -67,6 +67,8 @@ type NotifyOptions = {
   alsoUserIds?: (string | null | undefined)[];
   // Прислать только этим сотрудникам, без эксперта
   onlyUserIds?: string[];
+  // Кнопки под сообщением (модуль автоматизации, урок 3: «Подготовить ответ»)
+  buttons?: InlineButton[][];
 };
 
 /**
@@ -93,7 +95,7 @@ export async function notifyTelegram(text: string, options: NotifyOptions = {}):
     const legacyChat = process.env.TELEGRAM_CHAT_ID?.trim();
     if (legacyChat && !only) chats.add(legacyChat);
     for (const chatId of chats) {
-      await sendTelegramMessage(chatId, text);
+      await sendTelegramMessage(chatId, text, chatId === legacyChat ? undefined : options.buttons);
     }
   } catch (error) {
     // Ошибка уведомления не должна мешать заявке, записи или оплате

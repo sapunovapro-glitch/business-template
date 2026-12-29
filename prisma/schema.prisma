@@ -433,3 +433,34 @@ model EmailUnsubscribe {
 
   @@map("email_unsubscribe")
 }
+
+// ─── ИИ в боте школы (модуль автоматизации, урок 3) ─────────────────────
+
+// База знаний для ИИ: то, что он должен знать о школе, кроме курсов (курсы берутся из каталога).
+// kind: style — как мы общаемся, faq — частый вопрос, rules — правила (возврат, доступ), other — другое
+model KnowledgeEntry {
+  id        String   @id @default(cuid())
+  kind      String   @default("faq")
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("knowledge_entry")
+}
+
+// Журнал запросов к нейросети: кто, зачем, сколько слов ушло. Сами тексты не храним
+model AiRequest {
+  id           String   @id @default(cuid())
+  userId       String?
+  // mailing_draft, lead_reply, sales_chat, support_chat, summary, competitors…
+  purpose      String
+  provider     String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  ok           Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("ai_request")
+}

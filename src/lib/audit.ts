@@ -47,6 +47,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "telegram.unlinked": "Отключён Telegram",
   "mailing.sent": "Отправлена рассылка",
   "mailing.unsubscribed": "Отписка от рассылки",
+  "lead.replied": "Ответ на заявку отправлен на почту",
+  "knowledge.created": "Добавлено в базу знаний",
+  "knowledge.updated": "Изменено в базе знаний",
+  "knowledge.deleted": "Удалено из базы знаний",
 };
 
 export function auditActionLabel(action: string): string {

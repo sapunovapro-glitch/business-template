@@ -51,6 +51,8 @@ export const PERMISSIONS = {
   // Бот школы (модуль автоматизации, урок 2): Telegram подключают сотрудники, рассылки делает эксперт
   "telegram.connect": ["admin", "manager"],
   "mailings.manage": ["admin"],
+  // ИИ в боте школы (модуль автоматизации, урок 3): базу знаний ведёт эксперт
+  "knowledge.manage": ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

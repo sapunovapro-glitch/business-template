@@ -66,6 +66,8 @@ export async function submitRequest(input: unknown): Promise<ActionResult> {
     await logAction({ action: "lead.created", entity: "lead", entityId: lead.id, details: { to: "с сайта" }, ipAddress: ip });
     await notifyTelegram(
       `Новая заявка с сайта: ${lead.name}${course ? `, курс «${course.title}»` : ""}\nОткрыть: ${siteUrl(`/leads/${lead.id}`)}`,
+      // Модуль автоматизации, урок 3: ИИ готовит ответ клиенту
+      { buttons: [[{ text: "Подготовить ответ", callback_data: `lead:reply:${lead.id}` }]] },
     );
     return { ok: true, message: "Спасибо! Мы свяжемся с вами в ближайшее время." };
   } catch (error) {

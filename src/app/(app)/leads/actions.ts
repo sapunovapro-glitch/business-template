@@ -132,7 +132,7 @@ export async function assignLead(input: unknown): Promise<ActionResult> {
     revalidatePath("/leads");
     // Модуль автоматизации, урок 2: куратору приходит его новая заявка в бот школы
     if (assignee && assignee.id !== access.user.id) {
-      await notifyTelegram(`Вам назначена заявка: ${lead.name}\nОткрыть: ${siteUrl(`/leads/${lead.id}`)}`, { onlyUserIds: [assignee.id] });
+      await notifyTelegram(`Вам назначена заявка: ${lead.name}\nОткрыть: ${siteUrl(`/leads/${lead.id}`)}`, { onlyUserIds: [assignee.id], buttons: [[{ text: "Подготовить ответ", callback_data: `lead:reply:${lead.id}` }]] });
     }
     return { ok: true, message: assignee ? `Ответственный: ${assignee.name}` : "Ответственный снят" };
   } catch (error) {

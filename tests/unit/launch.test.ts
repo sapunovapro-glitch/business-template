@@ -15,6 +15,7 @@ const readyEnv = {
   SMTP_HOST: "smtp.yandex.ru",
   SMTP_USER: "school@yandex.ru",
   SMTP_PASSWORD: "app-password",
+  ANTHROPIC_API_KEY: "key",
 };
 
 describe("проверка перед запуском", () => {

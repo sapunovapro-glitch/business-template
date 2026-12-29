@@ -73,6 +73,12 @@ export function launchChecks({ env, operator, demoUsers, demoCourses, publishedC
       hint: "Необязательно, но удобно: TELEGRAM_BOT_TOKEN в .env, затем каждый сотрудник нажимает «Подключить Telegram» в профиле.",
     },
     {
+      id: "ai",
+      title: "Подключена нейросеть для помощника в боте",
+      status: env.ANTHROPIC_API_KEY ? "ok" : "warn",
+      hint: "Необязательно: ANTHROPIC_API_KEY в .env (модуль автоматизации, урок 3). Без ключа на сервере ИИ выключен.",
+    },
+    {
       id: "mail",
       title: "Подключена почта для рассылок",
       status: env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD ? "ok" : "warn",

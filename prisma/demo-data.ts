@@ -152,6 +152,17 @@ async function main() {
     await db.lead.updateMany({ where: { id, email: "" }, data: { email } });
   }
 
+  // Модуль автоматизации, урок 3: пример базы знаний для ИИ. Эксперт заменит на свои правила
+  const knowledge = [
+    { id: "demo-kb-style", kind: "style", title: "Как мы общаемся", content: "На «вы», тепло и по делу. Без канцелярита и восклицательных знаков в каждом предложении." },
+    { id: "demo-kb-refund", kind: "rules", title: "Возврат денег", content: "Вернём деньги в течение 14 дней после оплаты, если пройдено не больше двух уроков. Решение о возврате принимает эксперт." },
+    { id: "demo-kb-access", kind: "faq", title: "Когда откроется доступ к курсу", content: "Сразу после оплаты: курс появится в разделе «Мои курсы» личного кабинета." },
+    { id: "demo-kb-schedule", kind: "faq", title: "Во сколько занятия", content: "Живые занятия — по понедельникам и четвергам в 19:00 по Москве. Записи появляются в кабинете на следующий день." },
+  ];
+  for (const entry of knowledge) {
+    await db.knowledgeEntry.upsert({ where: { id: entry.id }, update: {}, create: entry });
+  }
+
   console.log(`Тестовые данные готовы. Пароль тестовых пользователей: ${DEMO_PASSWORD}`);
 }
 

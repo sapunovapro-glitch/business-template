@@ -2,11 +2,14 @@ import "server-only";
 import { db } from "@/lib/db";
 import { logAction } from "@/lib/audit";
 import { can } from "@/lib/roles";
-import { mailMode } from "@/lib/mail";
 import { groupLabel, recipientsFor, sendMailing, type GroupChoice } from "@/lib/mailing";
 import { MAILING_GROUPS, isMailingGroup, splitMailingText } from "@/lib/mailing-text";
 import { plural } from "@/lib/format";
 import { sendTelegramMessage, telegramApi, type InlineButton } from "@/lib/telegram";
+import { draftLeadReply, draftMailingFromRequest } from "@/lib/ai-assistant";
+import { aiMode } from "@/lib/ai";
+import { APP_NAME } from "@/lib/config";
+import { mailMode, sendMail } from "@/lib/mail";
 
 // Бот школы — служебный бот для команды (модуль автоматизации, урок 2).
 // Отвечает только эксперту и кураторам, которые подключили Telegram в профиле сервиса.
@@ -48,7 +51,7 @@ function menu(role: string): { text: string; buttons?: InlineButton[][] } {
   if (can(role, "mailings.manage")) {
     return {
       text:
-        "Бот школы на связи.\n\nСюда приходят уведомления о новых заявках, записях и оплатах.\nЕщё здесь можно сделать рассылку — нажмите кнопку ниже.",
+        "Бот школы на связи.\n\nСюда приходят уведомления о новых заявках, записях и оплатах.\n\nРассылку можно сделать кнопкой ниже — или просто напишите, кому и о чём, например:\n«Напомни про старт курса в понедельник тем, кто оставил заявку и не оплатил».",
       buttons: [[{ text: "Новая рассылка", callback_data: "mail:new" }]],
     };
   }
@@ -126,6 +129,18 @@ async function createDraft(chatId: string, authorId: string, choice: GroupChoice
     await sendTelegramMessage(chatId, "Письмо пустое. Напишите тему в первой строке и текст ниже.");
     return;
   }
+  await clearState(chatId);
+  await showDraft(chatId, authorId, choice, parts);
+}
+
+/** Черновик рассылки: показать, кому и что уйдёт, и кнопки. redo — кнопка «Переписать» (урок 3). */
+async function showDraft(
+  chatId: string,
+  authorId: string,
+  choice: GroupChoice,
+  parts: { subject: string; body: string },
+  redo = false,
+) {
   const [label, recipients] = await Promise.all([groupLabel(choice), recipientsFor(choice)]);
   const mailing = await db.mailing.create({
     data: {
@@ -138,20 +153,133 @@ async function createDraft(chatId: string, authorId: string, choice: GroupChoice
       total: recipients.length,
     },
   });
-  await clearState(chatId);
   const demoNote =
     mailMode() === "demo" ? "\n\nПочта ещё не подключена: письма пройдут в учебном режиме и настоящим людям не уйдут." : "";
   await sendTelegramMessage(
     chatId,
     `Проверьте рассылку.\n\nКому: ${label} — ${recipients.length} ${plural(recipients.length, ["человек", "человека", "человек"])}\nТема: ${parts.subject}\n\n${parts.body}${demoNote}`,
-    [[
-      { text: `Отправить (${recipients.length})`, callback_data: `mail:send:${mailing.id}` },
-      { text: "Отмена", callback_data: `mail:cancel:${mailing.id}` },
-    ]],
+    [
+      [{ text: `Отправить (${recipients.length})`, callback_data: `mail:send:${mailing.id}` }],
+      [
+        ...(redo ? [{ text: "Переписать", callback_data: `mail:redo:${mailing.id}` }] : []),
+        { text: "Отмена", callback_data: `mail:cancel:${mailing.id}` },
+      ],
+    ],
   );
 }
 
+// ─── Урок 3: рассылка одной фразой ──────────────────────────────────────
+
+async function aiMailing(chatId: string, authorId: string, request: string, previous?: { subject: string; body: string }) {
+  if (aiMode() === "off") {
+    await sendTelegramMessage(chatId, "ИИ не подключён. Рассылку можно сделать кнопкой «Новая рассылка».", [[{ text: "Новая рассылка", callback_data: "mail:new" }]]);
+    return;
+  }
+  await telegramApi("sendChatAction", { chat_id: chatId, action: "typing" });
+  const result = await draftMailingFromRequest(request, authorId, previous);
+  if (!result.ok) {
+    await sendTelegramMessage(chatId, result.error);
+    return;
+  }
+  await setState(chatId, "mail_ai", { request });
+  await showDraft(chatId, authorId, result.draft.choice, { subject: result.draft.subject, body: result.draft.body }, true);
+}
+
+async function redoMailing(chatId: string, authorId: string, mailingId: string) {
+  const state = await db.telegramChatState.findUnique({ where: { chatId } });
+  const request = (state?.data as { request?: string } | undefined)?.request;
+  const old = await db.mailing.findFirst({ where: { id: mailingId, status: "draft" } });
+  if (!request || !old) {
+    await sendTelegramMessage(chatId, "Этот черновик уже не изменить. Напишите просьбу заново.");
+    return;
+  }
+  await db.mailing.updateMany({ where: { id: old.id, status: "draft" }, data: { status: "canceled" } });
+  await aiMailing(chatId, authorId, request, { subject: old.subject, body: old.body });
+}
+
+// ─── Урок 3: ответ на заявку ────────────────────────────────────────────
+
+/** Эксперт отвечает на любую заявку, куратор — только на свою. */
+async function visibleLead(leadId: string, user: { id: string; role: string }) {
+  return db.lead.findFirst({
+    where: { id: leadId, ...(can(user.role, "leads.view_all") ? {} : { assigneeId: user.id }) },
+    select: { id: true, name: true, email: true, status: true },
+  });
+}
+
+async function prepareLeadReply(chatId: string, user: { id: string; role: string }, leadId: string, previous?: string) {
+  const lead = await visibleLead(leadId, user);
+  if (!lead) {
+    await sendTelegramMessage(chatId, "Заявка не найдена.");
+    return;
+  }
+  if (aiMode() === "off") {
+    await sendTelegramMessage(chatId, "ИИ не подключён — ответьте клиенту сами.");
+    return;
+  }
+  await telegramApi("sendChatAction", { chat_id: chatId, action: "typing" });
+  const result = await draftLeadReply(lead.id, user.id, previous);
+  if (!result.ok) {
+    await sendTelegramMessage(chatId, result.error);
+    return;
+  }
+  await setState(chatId, "lead_reply", { leadId: lead.id, text: result.text });
+  const first = lead.name.split(/\s+/)[0];
+  const how = lead.email ? `Уйдёт письмом на почту из заявки.` : "У заявки нет почты — скопируйте текст и отправьте клиенту сами.";
+  await sendTelegramMessage(chatId, `Ответ для ${lead.name}:\n\nЗдравствуйте, ${first}!\n\n${result.text}\n\n${how}`, [
+    [...(lead.email ? [{ text: "Отправить письмо", callback_data: "lead:send" }] : []), { text: "Переписать", callback_data: "lead:redo" }],
+    [{ text: "Отмена", callback_data: "lead:stop" }],
+  ]);
+}
+
+async function sendLeadReply(chatId: string, user: { id: string; role: string }) {
+  const state = await db.telegramChatState.findUnique({ where: { chatId } });
+  const data = state?.step === "lead_reply" ? (state.data as { leadId?: string; text?: string }) : null;
+  if (!data?.leadId || !data.text) {
+    await sendTelegramMessage(chatId, "Этот ответ уже отправлен или отменён.");
+    return;
+  }
+  const lead = await visibleLead(data.leadId, user);
+  if (!lead?.email) {
+    await sendTelegramMessage(chatId, "Заявка не найдена или у неё нет почты.");
+    return;
+  }
+  // Сначала убираем черновик: второе нажатие не отправит письмо ещё раз
+  await clearState(chatId);
+  const first = lead.name.split(/\s+/)[0];
+  const ok = await sendMail({
+    to: lead.email,
+    subject: `Ответ на вашу заявку — ${APP_NAME}`,
+    text: `Здравствуйте, ${first}!\n\n${data.text}\n\n— ${APP_NAME}`,
+  });
+  if (!ok) {
+    await sendTelegramMessage(chatId, "Письмо не отправилось. Проверьте настройки почты.");
+    return;
+  }
+  await db.leadComment.create({ data: { leadId: lead.id, authorId: user.id, text: `Ответ отправлен на почту:\n${data.text}` } });
+  await logAction({ userId: user.id, action: "lead.replied", entity: "lead", entityId: lead.id });
+  const demo = mailMode() === "demo" ? " (учебная почта: клиенту письмо не ушло)" : "";
+  await sendTelegramMessage(chatId, `Ответ отправлен${demo}. Он сохранён в истории заявки.`);
+}
+
 async function onCallback(chatId: string, data: string, user: { id: string; role: string }) {
+  if (data.startsWith("lead:")) {
+    const [, action, arg] = data.split(":");
+    if (action === "reply" && arg) return prepareLeadReply(chatId, user, arg);
+    if (action === "send") return sendLeadReply(chatId, user);
+    if (action === "redo") {
+      const state = await db.telegramChatState.findUnique({ where: { chatId } });
+      const d = state?.step === "lead_reply" ? (state.data as { leadId?: string; text?: string }) : null;
+      if (d?.leadId) return prepareLeadReply(chatId, user, d.leadId, d.text);
+      await sendTelegramMessage(chatId, "Этот ответ уже отправлен или отменён.");
+      return;
+    }
+    if (action === "stop") {
+      await clearState(chatId);
+      await sendTelegramMessage(chatId, "Хорошо, не отправляем.");
+    }
+    return;
+  }
   if (!data.startsWith("mail:")) return;
   if (!can(user.role, "mailings.manage")) {
     await sendTelegramMessage(chatId, "Рассылки делает эксперт.");
@@ -171,6 +299,7 @@ async function onCallback(chatId: string, data: string, user: { id: string; role
     if (course) return askText(chatId, { key: "course_students", courseId: course.id });
     return;
   }
+  if (action === "redo" && arg) return redoMailing(chatId, user.id, arg);
   if (action === "cancel" && arg) {
     const canceled = await db.mailing.updateMany({ where: { id: arg, status: "draft" }, data: { status: "canceled" } });
     await sendTelegramMessage(chatId, canceled.count ? "Рассылка отменена." : "Эту рассылку уже нельзя отменить.");
@@ -239,6 +368,12 @@ export async function handleTeamUpdate(update: TgUpdate): Promise<void> {
       await createDraft(chatId, user.id, { key: data.key, courseId: data.courseId }, text);
       return;
     }
+  }
+
+  // Урок 3: эксперт пишет обычными словами — ИИ готовит рассылку
+  if (text && !text.startsWith("/") && can(user.role, "mailings.manage")) {
+    await aiMailing(chatId, user.id, text.slice(0, 1000));
+    return;
   }
 
   const m = menu(user.role);
