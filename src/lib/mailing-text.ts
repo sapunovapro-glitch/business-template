@@ -53,7 +53,8 @@ export function composeMailingLetter(options: { name: string; body: string; unsu
 }
 
 // chatId — получатель в Telegram (урок 4): ему уходит сообщение в бот продаж, а не письмо
-export type Recipient = { email: string; name: string; chatId?: string };
+// bot — через какого бота: sales — бот продаж (урок 4), support — бот поддержки (урок 5)
+export type Recipient = { email: string; name: string; chatId?: string; bot?: "sales" | "support" };
 
 /** Учебные адреса тестовых данных (anna@example.com, …@test.local): настоящей почтой на них не пишем. */
 export function isTestAddress(email: string): boolean {

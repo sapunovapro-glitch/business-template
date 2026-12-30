@@ -46,8 +46,8 @@ export function SupportConnect({ linked }: { linked: boolean }) {
   return (
     <div className="grid gap-3">
       <p className="text-sm text-muted-foreground">
-        Помощник отвечает круглосуточно: про ваши курсы, записи и оплаты, а сложные вопросы передаёт куратору. Подключая его, вы соглашаетесь на
-        обработку переписки с ним — подробнее в <a href="/privacy" className="underline">политике</a>.
+        Помощник отвечает круглосуточно: про ваши курсы, записи и оплаты, а сложные вопросы передаёт куратору. Если захотите, рассылки школы
+        будут приходить туда, а не на почту.
       </p>
       <Button
         disabled={pending}
