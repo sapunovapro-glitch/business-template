@@ -14,6 +14,8 @@ import type { TgUpdate } from "@/lib/team-bot";
 // Ученик подключает его в личном кабинете («Мой кабинет» → «Помощник в Telegram»):
 // так бот точно знает, кто пишет, и показывает только его курсы, записи и оплаты.
 // Посторонним бот ничего не рассказывает. Права проверяются на каждом сообщении.
+// При запуске — согласие на обработку данных, потом отдельный вопрос про рассылку:
+// кто согласился, получает рассылки школы здесь, а не на почту. /stop — отписаться.
 
 const BOT = "support";
 
@@ -68,15 +70,30 @@ async function linkByCode(chatId: string, code: string, from?: { username?: stri
   await db.botContact.deleteMany({ where: { bot: BOT, userId: record.user.id, NOT: { chatId } } });
   const contact = await db.botContact.upsert({
     where: { bot_chatId: { bot: BOT, chatId } },
-    create: { bot: BOT, chatId, userId: record.user.id, name: record.user.name, username: from?.username ?? null, consentAt: new Date() },
-    update: { userId: record.user.id, name: record.user.name, consentAt: new Date(), blocked: false, mode: "ai" },
+    // Согласия спрашиваем заново: до «Согласен» бот ничего не рассказывает и переписку не сохраняет
+    create: { bot: BOT, chatId, userId: record.user.id, name: record.user.name, username: from?.username ?? null },
+    update: { userId: record.user.id, name: record.user.name, consentAt: null, mailingConsentAt: null, blocked: false, mode: "ai" },
   });
   await logAction({ userId: record.user.id, action: "support.linked", entity: "user", entityId: record.user.id });
-  const first = record.user.name.split(/\s+/)[0];
-  await botSay(
-    contact.id,
+  await askConsent(chatId, contact.name);
+}
+
+async function askConsent(chatId: string, name: string) {
+  const first = name.split(/\s+/)[0];
+  await send(
     chatId,
-    `Здравствуйте, ${first}! Я помощник школы — отвечаю круглосуточно.\n\nСпросите про свои курсы, записи и оплаты или задайте любой вопрос об учёбе. На что не отвечу сам — передам куратору, и его ответ придёт сюда.`,
+    `Здравствуйте${first ? `, ${first}` : ""}! Я помощник школы «${APP_NAME}» — отвечаю круглосуточно про ваши курсы, записи и оплаты.\n\n` +
+      "Чтобы начать, нужно ваше согласие на обработку персональных данных: имени, сообщений в этом чате и данных об учёбе.\n\n" +
+      `Политика обработки данных: ${siteUrl("/privacy")}`,
+    { inline_keyboard: [[{ text: "Согласен", callback_data: "consent:yes" }]] },
+  );
+}
+
+async function welcome(contactId: string, chatId: string) {
+  await botSay(
+    contactId,
+    chatId,
+    "Спросите про свои курсы, записи и оплаты или задайте любой вопрос об учёбе. На что не отвечу сам — передам куратору, и его ответ придёт сюда.",
     SUPPORT_KEYBOARD,
   );
 }
@@ -90,7 +107,32 @@ export async function handleSupportUpdate(update: SupportUpdate): Promise<void> 
     return;
   }
   if (update.callback_query) {
-    await telegramApi("answerCallbackQuery", { callback_query_id: update.callback_query.id }, 10_000, supportBotToken());
+    const cq = update.callback_query as { id: string; data?: string; message?: SupportMessage };
+    await telegramApi("answerCallbackQuery", { callback_query_id: cq.id }, 10_000, supportBotToken());
+    const chat = cq.message?.chat;
+    if (!chat || chat.type !== "private") return;
+    const chatId = String(chat.id);
+    const contact = await student(chatId);
+    if (!contact) return void (await send(chatId, STRANGER_TEXT()));
+    if (cq.data === "consent:yes") {
+      await db.botContact.update({ where: { id: contact.id }, data: { consentAt: new Date() } });
+      await send(
+        chatId,
+        "Спасибо! И ещё вопрос: присылать сюда новости школы, напоминания и новые уроки? Тогда они будут приходить в Telegram, а не на почту. Отписаться — командой /stop.",
+        {
+          inline_keyboard: [
+            [{ text: "Да, присылать сюда", callback_data: "mailing:yes" }],
+            [{ text: "Нет, спасибо", callback_data: "mailing:no" }],
+          ],
+        },
+      );
+      return;
+    }
+    if (!contact.consentAt) return askConsent(chatId, contact.name);
+    if (cq.data === "mailing:yes" || cq.data === "mailing:no") {
+      await db.botContact.update({ where: { id: contact.id }, data: { mailingConsentAt: cq.data === "mailing:yes" ? new Date() : null } });
+      return welcome(contact.id, chatId);
+    }
     return;
   }
 
@@ -105,6 +147,18 @@ export async function handleSupportUpdate(update: SupportUpdate): Promise<void> 
   const contact = await student(chatId);
   if (!contact) {
     await send(chatId, STRANGER_TEXT());
+    return;
+  }
+  // До согласия ничего не сохраняем и не отвечаем по существу
+  if (!contact.consentAt) return askConsent(chatId, contact.name);
+  if (text === "/stop") {
+    await db.botContact.update({ where: { id: contact.id }, data: { mailingConsentAt: null } });
+    await send(chatId, "Больше не будем присылать сюда рассылки — они будут приходить на почту. Передумаете — напишите /subscribe.");
+    return;
+  }
+  if (text === "/subscribe") {
+    await db.botContact.update({ where: { id: contact.id }, data: { mailingConsentAt: new Date() } });
+    await send(chatId, "Рассылки школы будут приходить сюда. Отписаться — /stop.");
     return;
   }
   if (!text) {

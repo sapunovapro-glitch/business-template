@@ -6,7 +6,7 @@ import { mailMode, sendMail } from "@/lib/mail";
 import { siteUrl } from "@/lib/payments";
 import { dateKey, nextDateKey, zonedToUtc } from "@/lib/schedule";
 import { unsubscribeToken } from "@/lib/unsubscribe";
-import { salesBotToken, telegramApi } from "@/lib/telegram";
+import { salesBotToken, supportBotToken, telegramApi } from "@/lib/telegram";
 import {
   MAILING_GROUPS,
   composeMailingLetter,
@@ -82,7 +82,31 @@ export async function groupLabel(choice: GroupChoice): Promise<string> {
   return MAILING_GROUPS[choice.key];
 }
 
-export type SendResult = { ok: true; total: number; sent: number; failed: number; demo: boolean } | { ok: false; error: string };
+/**
+ * Урок 5: ученик подключил бота поддержки и согласился на рассылку — письмо ему уходит в Telegram, а не на почту.
+ * Остальным — на почту, как раньше.
+ */
+async function viaSupportBot(recipients: Recipient[]): Promise<Recipient[]> {
+  const emails = recipients.filter((r) => !r.chatId && r.email).map((r) => r.email);
+  if (emails.length === 0 || !supportBotToken()) return recipients;
+  const contacts = await db.botContact.findMany({
+    where: {
+      bot: "support",
+      blocked: false,
+      consentAt: { not: null },
+      mailingConsentAt: { not: null },
+      user: { email: { in: emails }, banned: false },
+    },
+    select: { chatId: true, user: { select: { email: true } } },
+  });
+  const chatByEmail = new Map(contacts.map((c) => [c.user!.email.toLowerCase(), c.chatId]));
+  return recipients.map((r) => {
+    const chatId = !r.chatId ? chatByEmail.get(r.email.toLowerCase()) : undefined;
+    return chatId ? { ...r, chatId, bot: "support" as const } : r;
+  });
+}
+
+export type SendResult = { ok: true; total: number; sent: number; failed: number; demo: boolean; telegram?: number } | { ok: false; error: string };
 
 /**
  * Отправка черновика. Повторное нажатие «Отправить» ничего не шлёт:
@@ -93,27 +117,37 @@ export async function sendMailing(mailingId: string, actorId: string): Promise<S
   const viaTelegram = draft?.groupKey === "telegram_subscribers";
   const mode = mailMode();
   if (viaTelegram && !salesBotToken()) return { ok: false, error: "Бот продаж не подключён: добавьте TG_SALES_BOT_TOKEN в .env" };
-  if (!viaTelegram && mode === "off") return { ok: false, error: "Почта не подключена: заполните SMTP_HOST и другие настройки почты в .env" };
+  if (!viaTelegram && mode === "off" && !supportBotToken()) {
+    return { ok: false, error: "Почта не подключена: заполните SMTP_HOST и другие настройки почты в .env" };
+  }
 
   const started = await db.mailing.updateMany({ where: { id: mailingId, status: "draft" }, data: { status: "sending" } });
   if (started.count === 0) return { ok: false, error: "Эта рассылка уже отправлена или отменена" };
 
   const mailing = await db.mailing.findUniqueOrThrow({ where: { id: mailingId } });
-  const recipients = await recipientsFor({ key: mailing.groupKey as MailingGroupKey, courseId: mailing.courseId });
+  const recipients = await viaSupportBot(await recipientsFor({ key: mailing.groupKey as MailingGroupKey, courseId: mailing.courseId }));
   let sent = 0;
   let failed = 0;
+  let telegram = 0;
   for (const r of recipients) {
     if (r.chatId) {
       const ok = await telegramApi(
         "sendMessage",
         { chat_id: r.chatId, text: composeTelegramMailing({ name: r.name, subject: mailing.subject, body: mailing.body }) },
         10_000,
-        salesBotToken(),
+        r.bot === "support" ? supportBotToken() : salesBotToken(),
       );
-      if (ok) sent++;
-      else failed++;
+      if (ok) {
+        sent++;
+        telegram++;
+      } else failed++;
       // Telegram разрешает боту не больше ~30 сообщений в секунду — идём спокойно
       await new Promise((resolve) => setTimeout(resolve, 100));
+      continue;
+    }
+    // Почта не подключена — письма не уходят (а в Telegram рассылка ушла)
+    if (mode === "off") {
+      failed++;
       continue;
     }
     const ok = await sendMail({
@@ -143,5 +177,5 @@ export async function sendMailing(mailingId: string, actorId: string): Promise<S
     entityId: mailing.id,
     details: { group: mailing.groupLabel, sent, failed },
   });
-  return { ok: true, total: recipients.length, sent, failed, demo: !viaTelegram && mode === "demo" };
+  return { ok: true, total: recipients.length, sent, failed, demo: !viaTelegram && mode === "demo", telegram };
 }

@@ -43,7 +43,7 @@ export async function unlinkSupport(): Promise<ActionResult> {
     await db.botContact.deleteMany({ where: { bot: "support", userId: access.user.id } });
     await logAction({ userId: access.user.id, action: "support.unlinked", entity: "user", entityId: access.user.id });
     revalidatePath("/learn");
-    return { ok: true, message: "Помощник отключён, переписка с ним удалена" };
+    return { ok: true, message: "Помощник отключён, переписка с ним удалена. Рассылки снова будут приходить на почту" };
   } catch (error) {
     return unexpectedError("learn.support_unlink", error);
   }

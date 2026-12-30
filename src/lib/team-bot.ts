@@ -356,6 +356,11 @@ async function onSupportReplyText(chatId: string, user: { id: string; role: stri
   );
 }
 
+/** Урок 5: в обычной рассылке часть учеников могла получить её в Telegram — показываем сколько. */
+function choiceIsEmail(result: { telegram?: number; sent: number }): boolean {
+  return Boolean(result.telegram) && result.telegram !== result.sent;
+}
+
 async function onCallback(chatId: string, data: string, user: { id: string; role: string }) {
   if (data === "report:daily" || data === "report:weekly") {
     if (!can(user.role, "reports.manage")) return;
@@ -421,7 +426,8 @@ async function onCallback(chatId: string, data: string, user: { id: string; role
     }
     const demo = result.demo ? " (учебная почта: настоящим людям письма не ушли)" : "";
     const failed = result.failed ? `\nНе удалось отправить: ${result.failed}.` : "";
-    await sendTelegramMessage(chatId, `Готово! Отправлено: ${result.sent} из ${result.total}${demo}.${failed}\nИстория — в разделе «Рассылки».`);
+    const inTelegram = result.telegram && choiceIsEmail(result) ? `\nИз них в Telegram: ${result.telegram}.` : "";
+    await sendTelegramMessage(chatId, `Готово! Отправлено: ${result.sent} из ${result.total}${demo}.${failed}${inTelegram}\nИстория — в разделе «Рассылки».`);
   }
 }
 
